@@ -54,6 +54,6 @@ void main() {
         reason: 'DESSYNC: pubspec está em 0.1.$pubN, mas a entrada mais nova '
             'do changelog do AGENTS.md é V0.1.$maxN. Ao publicar uma versão: '
             'bump o pubspec.yaml, regenere o versao.dart E adicione a entrada '
-            '"- **V0.1.$pubN — ..." no AGENTS.md (§12 do fluxo de release).');
+            '"- **V0.1.$pubN — ..." no AGENTS.md (§4 do fluxo de release).');
   });
 }

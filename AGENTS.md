@@ -1,11 +1,51 @@
-# ADM-projetos — AGENTS.md (Referência Canônica)
+# Taskix (adm-projetos) — AGENTS.md (guia único e referência canônica)
 
-> Documento de referência para IA e desenvolvedores.  
-> Toda alteração no app deve manter este arquivo atualizado.
+> Documento de referência para IA e desenvolvedores. **Toda alteração no app deve manter este arquivo atualizado.**
+> É o **único arquivo de entrada** do projeto (não existe `INICIO.md`; o papel dele é do §0 e do §8). Reorganizado em 2026-12-02 na numeração fixa §0–§8 **só movendo texto**;
+> a tabela "§ antigo → § novo" está no §0. O app aparece como **"Taskix"**; a pasta/repo/pacote seguem `adm-projetos`/`adm_projetos`.
 
----
+## 0. Ordem de leitura, papéis dos documentos e skills
 
-## ⚠️ REGRA DE OURO — NUNCA APAGAR O CONTEÚDO DO USUÁRIO
+1. **Este `AGENTS.md` inteiro** (§0 a §8) — principalmente a **REGRA DE OURO** do §1.
+2. [`MUSE.md`](MUSE.md) — se for mexer na Muse (chat, voz, pronúncia, conhecimento): mudar a Muse quase sempre envolve **dois lados** (app + proxy na VPS).
+3. [`PROTOCOLO_VPS.md`](PROTOCOLO_VPS.md) — como rodar `analyze`/testes sem derrubar a VPS compartilhada.
+4. O código da área (`lib/…`; mapa no §8.2).
+
+| Documento | Papel |
+|---|---|
+| `AGENTS.md` | regras, fluxo, estado atual (§7), mapa do projeto e **changelog por versão** (§8.6) |
+| `CLAUDE.md` | lembrete curto carregado pelo Claude Code; aponta para cá |
+| `README.md` | vitrine curta (o que é + link do APK) |
+| `MUSE.md` | guia da Muse: arquitetura app×proxy, voz, pronúncia (2 lugares), conhecimento, modos, modelo |
+| `PROTOCOLO_VPS.md` | limites da VPS e ordem dos comandos |
+| `ideias_botoes/` | mockups SVG de botões (referência de design; não é código) |
+
+### Skills do projeto (`.claude/skills/`, com link em `/root/.claude/skills/`)
+
+| Skill | Por que existe | Quando usar | Como operar | Fonte da verdade |
+|---|---|---|---|---|
+| [`publicar-taskix`](.claude/skills/publicar-taskix/SKILL.md) | a versão vive em 3 lugares (`pubspec`, `lib/versao.dart` gerado e a entrada `- **V0.1.N` do changelog) e já houve dessincronia (V0.1.163); o link certo é o do APK versionado | ao terminar uma mudança aprovada no app ("publica", "manda o APK", "solta a versão") | checagens, bump nos 3 lugares, push, CI, conferir o asset, entregar o link | §4, §1 (REGRA DE OURO), `test/versao_test.dart`, `.github/workflows/build-apk.yml` |
+| [`muse-servidor`](.claude/skills/muse-servidor/SKILL.md) | a Muse mora em dois lados (app e `/opt/taskix-chat`, **fora desta pasta**); pronúncia vive em 2 dicionários e o serviço precisa reiniciar | corrigir pronúncia, mudar conhecimento (`conhecimento/*.md`), prompt/modo ou modelo da Muse no servidor | roteiro com cópia de segurança, os dois lados, `systemctl restart taskix-chat`, `/health`; **só com o "pode executar" do usuário, a cada vez** | `MUSE.md` §4, §7, §8 e §9 |
+
+### Equivalência da numeração antiga (até 2026-12-02)
+
+| Antes (até 2026-12-02) | Agora |
+|---|---|
+| REGRA DE OURO (sem número) e §11 Restrições e cuidados | §1 |
+| §9 Padrões de código | §2 |
+| §8 Comandos úteis e §10 Testes | §3 |
+| §7 CI/CD e §12 Fluxo de release | §4 |
+| §1 Visão geral · §2 Estrutura · §3 Modelos · §4 Temas · §5 Fluxo de telas | §8.1 a §8.5 |
+| §6 Comportamentos específicos (e o changelog `- **V0.1.N`) | §8.6 |
+| §13 Histórico de decisões · §14 Sugestões futuras | §8.7 · §8.8 |
+
+As entradas do changelog escritas antes de 2026-12-02 citam a **numeração antiga** (ex.: "§12", "§6"); use esta tabela. `MUSE.md §N` é a numeração do `MUSE.md`, que não mudou.
+
+
+## 1. Regras de ouro (NÃO violar)
+
+### ⚠️ REGRA DE OURO — NUNCA APAGAR O CONTEÚDO DO USUÁRIO
+
 
 > **Ao criar QUALQUER nova versão (V0.1.x), a IA deve garantir que o update
 > não apague nem sobrescreva o conteúdo que o usuário escreveu no app.**
@@ -32,16 +72,341 @@ Checklist OBRIGATÓRIO antes de publicar uma versão nova:
    guarda anti-esvaziamento). NÃO remover esses testes ao refatorar.
 5. **Bump de versão** — sempre incrementar o `version:` do `pubspec.yaml` e
    regenerar `lib/versao.dart` (`dart tool/gerar_versao.dart`) ao publicar
-   (fluxo na seção 12; `test/versao_test.dart` garante).
+   (fluxo no §4; `test/versao_test.dart` garante).
 
 > Histórico do incidente que originou esta regra: um usuário perdeu todo o
 > conteúdo após atualizar o app — o arquivo de dados foi sobrescrito em algum
 > momento entre versões. As proteções da V0.1.42–45 existem para que isso
 > nunca mais aconteça; respeitá-las é obrigatório.
 
----
+### Restrições e cuidados
 
-## 1. Visão Geral
+
+- **⚠️ NUNCA apagar/sobrescrever o conteúdo do usuário** — ver a "REGRA DE
+  OURO" no topo deste arquivo: snapshot por versão, `.bak`, guarda
+  anti-esvaziamento e testes de `backup_test.dart` são OBRIGATÓRIOS em toda
+  nova versão.
+- **NÃO usar `http` package** — usar `dart:io` `HttpClient` para requisições (app Android-only, não precisa de compatibilidade web).
+- **Não remover `_debounce` de 2s** — necessário para ditado por voz.
+- **Não usar `const` com acesso a campo de instância** (ex: `const FloatingActionButtonThemeData(backgroundColor: AppCores.azul.fab)` — dá erro de compilação).
+- **Sempre rodar `flutter analyze` antes de commitar** — sem issues.
+- **Sempre rodar `flutter test`** — 161 testes devem passar.
+- **Nunca commitar `android/key.properties` ou `*.jks`** — já no `.gitignore`.
+- **Assinatura do APK é fixa** — permite atualizar o app sem desinstalar.
+- **VPS com pouca RAM — trabalho leve (incidente 2026-10-12: swap 100%, PSI alto após
+  `flutter test` + venv de teste):** ~4 GB de RAM, sem build local de APK (o CI faz).
+  1 comando pesado por vez; `pip install` de teste só em venv descartável em `/tmp`;
+  após comandos pesados, conferir resíduos (`ps`); em alerta de pressão, ver `free -m` +
+  maiores consumidores e só matar sessão ociosa **confirmada** (identificar a própria
+  sessão pela cadeia de PPID antes; nunca matar às cegas).
+
+- **Projeto isolado:** só `/root/adm-projetos/`. NUNCA tocar em `/root/trading*` nem nos outros apps (`/root/calistenia_app`, `/root/carlog_app`, `/root/lista_app`, `/root/xadrez_mate`, `/root/orcamento-web`, `/root/livros_app`, `/root/nestwallet`). Mexer na Muse no servidor (`/opt/taskix-chat`) só pela skill `muse-servidor`, com o "pode executar" do usuário.
+- **Repositório PÚBLICO:** nada de segredo, dado pessoal ou texto de projeto/nota do usuário em commit, documento ou teste novo (use dado fictício). `android/app/google-services.json` e `*.jks` ficam fora do git.
+
+## 2. Convenções de código
+
+
+#### Adicionar nova cor ao tema
+1. Adicionar campo `final Color` em `AppCores` (`cores.dart`)
+2. Atualizar construtor, `copyWith`, `lerp`
+3. Definir valor nas 7 constantes (`azul`, `escuro`, `neumB`, `bege`, `claude`, `onix`, `luz`)
+4. Acessar via `Theme.of(context).extension<AppCores>() ?? AppCores.azul`
+
+#### Adicionar novo botão na barra da caixinha
+- Usar `_BotaoMini(icone:, tooltip:, onTap:, cor: onBarra)` dentro do `Row` da barra de ferramentas em `_CaixaNotaState.build`.
+
+#### Adicionar nova tela
+- Criar arquivo `lib/nova_tela.dart` com `StatefulWidget`
+- Navegar via `Navigator.push(context, MaterialPageRoute(builder: (_) => NovaTela(...)))`
+- Após retorno, chamar `_salvar()` + `setState()` se necessário.
+
+#### Dependências
+- **path_provider:** `^2.1.6` — acesso ao diretório de documentos
+- **shared_preferences:** `^2.5.5` — preferências do usuário
+- **pdf:** `^3.11.3` + **printing:** `^5.14.2` — gerar/compartilhar PDF do projeto
+- **share_plus:** `^12.0.1` — compartilhar arquivo de backup
+- **file_picker:** `^10.3.3` — escolher arquivo de backup para importar
+- **image_picker:** `^1.1.2` — escolher imagem da galeria (OCR)
+- **google_mlkit_text_recognition:** `^0.14.0` — OCR local (ML Kit)
+- **firebase_core / firebase_auth / cloud_firestore** — nuvem manual (§8.6)
+- **flutter_local_notifications:** `^19.0.0` + **timezone:** `^0.10.0` —
+  lembretes com notificação local (item 5, V0.1.54). Exigem core library
+  desugaring no `app/build.gradle.kts` (`desugar_jdk_libs:2.1.4`).
+- **crypto:** `^3.0.6` — SHA-256 salgado da senha de projeto (V0.1.93; só hash,
+  NÃO criptografa conteúdo). Ver `seguranca.dart`.
+- **quick_actions:** `^1.1.0` — App Shortcut "Nova nota" (segurar o ícone do
+  app). Configurado no `_ProjetosScreenState` (V0.1.93).
+- **flutter_launcher_icons:** `^0.14.4` — gerar ícones do app (dev only)
+- Não há pacote `http` — requisições HTTP usam `dart:io` `HttpClient` diretamente.
+
+## 3. Verificação local (comandos exatos)
+
+Antes: `free -h` (veja [`PROTOCOLO_VPS.md`](PROTOCOLO_VPS.md)). **Um comando pesado por vez**, na raiz do repositório (o app está na raiz, não em `app/`):
+
+```bash
+cd /root/adm-projetos
+/root/flutter/bin/flutter analyze          # esperado: nenhum erro/warning (14 infos antigos em 2026-12-02)
+/root/flutter/bin/flutter test -j 1        # esperado: "All tests passed!" (187 em 2026-12-02)
+```
+
+**Guardas de documentação/versão:** `test/versao_test.dart` (`versao.dart` = `pubspec` = entrada mais nova `- **V0.1.N` do changelog no AGENTS) e `test/docs_padrao_test.dart` (numeração §0–§8, citações `AGENTS §N`, links, `CLAUDE.md` ≤ 15 linhas, skills ligadas no AGENTS).
+⚠️ **O CI NÃO roda `analyze` nem `test`** (o workflow só faz `pub get`, gera `lib/versao.dart` e compila): quem garante é a VPS, antes do push.
+
+### Comandos úteis
+
+
+```bash
+# Análise estática
+flutter analyze
+
+# Testes (contagem real: §7)
+flutter test
+
+# Build local (não usado — build é feito no GitHub Actions)
+flutter build apk --release
+
+# Commit + push (usar este padrão)
+cd /root/adm-projetos && git add -A && \
+  git -c user.name="Vinícios Tristao" -c user.email="viniciostristao@gmail.com" \
+  commit -m "<mensagem>" && git push
+
+# Acompanhar build
+gh run list --repo viniciostristao1/adm-projetos --limit 1 --json status,conclusion
+
+# ⚠️ REGRA OBRIGATÓRIA: SEMPRE avisar o usuário quando o build do APK
+# terminar (sucesso ou falha). Após um push, aguardar ~13 min (ou usar
+# `gh run watch <id> --exit-status`) e informar o resultado — ex.: "APK
+# publicado: V0.1.32". Se o build ficar parado (in_progress sem logs por
+# muito tempo), cancelar e re-disparar com `gh workflow run`.
+
+# Baixar APK da release
+gh release download v0.1.0 --repo viniciostristao1/adm-projetos --clobber
+```
+
+### Testes por arquivo (lista histórica; a contagem real está acima e no §7)
+
+
+#### `test/widget_test.dart` (8 testes)
+- Serialização de `Nota`
+- Serialização de `Projeto` com tarefas
+- Projeto com listas vazias
+- Migração de dados antigos (`notas` → `tarefas`)
+- Serialização de `NotaLink` (até 3 links com título)
+- Migração de `link` antigo → `links[0]` (título vindo do comentário-eco)
+- Comentário manual sem link é mantido; `centralizada` serializa
+
+#### `test/numeracao_test.dart` (11 testes)
+- `proximoNumeroLista`: vazio, sequência existente, sem números
+- `LinhasNumeradas`: Enter cria número, sem alteração sem newline, backspace não re-insere, Enter sem número não numera, sequência 1→2→3
+- `maiusculaAposItem`: maiúscula após prefixo, já maiúsculo, sem prefixo
+
+#### `test/salvamento_test.dart` (3 testes)
+- Texto digitado sobrevive à saída imediata da tela (sem esperar timers)
+- Texto em composição do IME sobrevive à saída imediata
+- Dispose derrama o texto do controlador para o modelo (`_guardarTudo`)
+
+#### `test/todo_test.dart` (5 testes)
+- `LinhasNumeradas`: Enter continua `☐` depois de linha `☐` e de linha já marcada `☑` (regressão V0.1.24: só `☐` criava), e dado antigo sem VS15 ganha `☐\uFE0E `
+- `Nota.fromJson` normaliza quadradinhos antigos sem VS15 (regressão: carregava como emoji)
+- Toque no quadradinho de dado antigo (sem VS15) grava `☑\uFE0E` (não vira emoji)
+
+#### `test/undo_link_test.dart` (7 testes)
+- Desfazer restaura a palavra digitada e apagada (composição realista do IME)
+- Desfazer restaura a rajada inteira de apagamentos
+- Diálogo de links abre sem exceção (regressão da tela branca)
+- Digitar URL e Salvar no diálogo não crasham
+- Centralizar com seleção centraliza a LINHA (espaços calculados) e desfazer reverte
+- Centralizar sem seleção mostra aviso e não altera nada
+- Busca destaca o termo no texto da caixinha (via `BuscaController`; a caixinha
+  some da lista quando o termo não ocorre)
+
+#### `test/melhorias_test.dart` (4 testes — V0.1.42 / V0.1.54)
+- to-do criado numa 2ª linha VAZIA nasce na 2ª linha (regressão do bug #2 —
+  `_linhaDoCursor` sem o recuo)
+- lupa global acha palavra dentro de Ideias e, ao tocar, abre a `ProjetoScreen`
+  na aba certa mostrando a caixinha
+- lupa global também acha projeto por nome (seção "PROJETOS")
+- **(V0.1.63)** esconder o teclado solta o foco IMEDIATAMENTE; e durante
+  composição IME (meio de uma palavra) um "altura 0" passageiro NÃO solta o foco
+
+#### `test/desfazer_test.dart` (7 testes)
+- `HistoricoTexto` (undo multi-nível): digitar uma rajada cria UM ponto de
+  desfazer; rajada de apagamento empilha uma vez; apagar/digitar/apagar cria
+  movimentos separados (troca de sentido); PAUSA entre digitações cria níveis
+  separados; `empilhar`/`suprimir` para ações da barra; limpar tudo é
+  desfazível; `comecar` zera o histórico
+
+#### `test/fonte_test.dart` (1 teste)
+- O subset embutido (Noto Sans Symbols 2) carrega e renderiza ☐/☑/☒ com glifo real (métrica diferente da fonte de teste — garante que o fallback consulta a fonte e não cai no tofu/emoji)
+
+#### `test/tema_test.dart` (7 testes)
+- `Modo` tem exatamente os 5 temas (Azul, Escuro, Dark Game, Bege, Claude Code)
+- Nomes antigos (claro/bege/begeNeum) não existem mais
+- Os 5 temas constroem as superfícies (Caixa3D, BotaoNeum, Fundo, TextField) sem erro
+
+#### `test/lembrete_dia_semana_test.dart` (4 testes — V0.1.87/88)
+- `quandoComDiaSemana`: exemplo do usuário ("22/09 • 09:00 • Terça-feira"), zero
+  à esquerda em dia/mês/hora, os 7 dias por extenso (Segunda a Domingo),
+  meia-noite e 23:59
+
+#### `test/minimizar_test.dart` (9 testes — V0.1.86/89)
+- Serialização de `Nota.minimizada`: round-trip preserva; JSON antigo sem o
+  campo vira `false`; `toJson` omite quando false
+- Widget real (`ProjetoScreen`): botão `•••` minimiza (campo some, prévia com
+  `maxLines: 3` + `ellipsis`, estado salvo no modelo) e expande de novo
+- **(V0.1.89)** minimizada OCULTA a barra de ferramentas e mostra os botões
+  copiar + `•••` no fim do texto; copiar continua copiando o texto INTEIRO
+  (mock do clipboard) e o `•••` da prévia expande (barra e campo voltam)
+- **(V0.1.89)** a prévia corta as 3 primeiras linhas INTEIRAS sem "…" (o
+  corte numa quebra "dura" de linha não come a 3ª linha)
+- Minimizada mantém os títulos dos links visíveis e esconde o comentário
+- Com busca ativa a caixinha minimizada aparece expandida (estado salvo intacto)
+
+#### `test/senha_test.dart` (8 testes — V0.1.93)
+- `hashSenha`/`gerarSalt`: determinístico (mesmo salt+senha → mesmo hash),
+  senha errada não confere, salts diferentes → hashes diferentes, nunca guarda
+  a senha em texto puro (SHA-256 hex de 64 chars), salt aleatório.
+- Serialização do `Projeto` com senha: round-trip preserva `senhaHash`/
+  `senhaSalt` E o conteúdo (REGRA DE OURO — backup/restore não perde nada; a
+  senha ainda confere depois); sem senha os campos são omitidos (`temSenha`
+  false); JSON antigo sem os campos carrega como sem senha.
+
+#### `test/reorder_secoes_prioridade_test.dart` (8 testes — V0.1.94)
+- Reorder com QUATRO seções por prioridade (FOCO / EM ANDAMENTO / PRÓXIMOS /
+  OUTROS) contra o `ReorderableListView` real, foco=amarelo, próximos=verde.
+  `secaoDe`: FOCO vence (cor foco + andamento = FOCO; andamento > próximos);
+  `montarLinhas` na ordem certa; mover dentro de FOCO/EM ANDAMENTO; FOCO não
+  vaza p/ baixo; PRÓXIMOS (seção do meio, limitada dos dois lados) não vaza p/
+  cima (EM ANDAMENTO) nem p/ baixo (OUTROS); sem FOCO/EM ANDAMENTO, PRÓXIMOS é
+  a 1ª seção. Réplica fiel de `_secaoDoProjeto` + `_linhasComSecoes` +
+  `_reordenarComSecoes`.
+
+#### `test/backup_test.dart` (11 testes — V0.1.43/44/45)
+- `salvar` guarda a versão anterior no `.bak`
+- `carregar` restaura do `.bak` quando o principal está corrompido
+- `carregar` restaura do `.bak` quando o principal sumiu
+- Esvaziamento explícito (último projeto excluído → `liberarEsvaziamento`) persiste
+- Gravação VAZIA é bloqueada quando o arquivo tem conteúdo (guarda anti-esvaziamento)
+- Mudança de versão preserva snapshot do arquivo anterior (`adm_projetos.json.v<versao>`)
+- `carregar` restaura de snapshot de versão anterior
+- JSON truncado no meio é REPARADO (recupera os projetos gravados antes do corte)
+- Um projeto inválido não derruba os demais (carregamento tolerante)
+- Principal ilegível é preservado em `.corrompido` (1ª cópia, nunca sobrescrita)
+
+#### `test/versao_test.dart` (2 testes — V0.1.163)
+- `versao.dart == version do pubspec` (trava o dessync; manda rodar o gerador)
+- `versao.dart` avisa que é gerado
+
+#### `test/voz_config_test.dart` (3 testes — V0.1.163)
+- Defaults (1.04×, dii) sem nada salvo
+- Roundtrip + faixas/vozes inválidas caem no seguro
+- `Conversa.falaDevagar`: default false, JSON antigo sem a chave compatível
+
+#### `test/chat_actions_test.dart` (11 testes — V0.1.163)
+- Parse (válidos, case-insensitive, desconhecido/quebrado ignorados), limpeza
+- Execução com fakes (sucesso, passado rejeitado, default Estudos, parcial não
+  executa, máx. 2, gigante/vazio ignorados, falha vira aviso)
+
+#### `test/voltar_pastas_test.dart` (2 testes — V0.1.170)
+- Projeto com `modoPastasInicial`: entrar na pasta, 1º voltar do sistema volta
+  À GRADE (rota preservada), 2º voltar sai para a lista
+- Sem `modoPastasInicial`: voltar sai direto (comportamento antigo intacto)
+
+#### `test/barra_test.dart` (1 teste — V0.1.227)
+- `HomeShell` em 390px: sem overflow (exceção = falha), barra ≤ 56px de altura,
+  todo `InkWell` da barra com ≥ 48px de altura e a Muse com área ≥ 48x48.
+  (Com CHAT ligado o `pumpAndSettle` nunca acaba por causa da Muse que respira
+  em loop — usa frames fixos; cobre os dois modos.)
+
+## 4. Versão, release e CI
+
+### CI/CD — build do APK
+
+
+**Trigger:** push na `main` (pastas `lib/`, `pubspec.yaml`, `android/`, `.github/workflows/`) + manual (`workflow_dispatch`).
+
+**Fluxo:**
+1. Checkout + Java 17 + Flutter 3.44.7
+2. `flutter pub get`
+3. Decodifica `secrets.KEYSTORE_BASE64` → `android/app/upload-keystore.jks`
+4. Cria `android/key.properties` com senhas do `secrets.KEYSTORE_PASSWORD`
+5. `flutter build apk --release`
+6. Publica na release `v0.1.0`: sobe **`taskix-v<versao>.apk`** (nome VERSIONADO,
+   à prova de cache — cada versão é um download distinto) + o `app-release.apk`
+   fixo (compat.), e ajusta título/notas da release para a versão atual. ⚠️
+   Motivo (V0.1.62): reinstalar do mesmo nome `app-release.apk` servia APK em
+   CACHE → usuário reinstalava versão velha achando que atualizou. Sempre
+   orientar a baixar o **`taskix-v<versao>.apk`** e conferir a versão no topo da
+   tela inicial.
+
+**Secrets necessários:** `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`
+
+**Keystore local:** `android/app/upload-keystore.jks` + `android/key.properties` (não commitados — `.gitignore` ignora `*.jks` e `key.properties`).
+
+### Fluxo de release (versão do app)
+
+
+A cada publicação de APK:
+
+1. **Versão em TRÊS lugares, com o MESMO número N** (fonte única = `pubspec.yaml`):
+   1. **Bumpar** o `version:` do `pubspec.yaml` (`0.1.163+163` → `0.1.164+164`).
+   2. **Regenerar** `lib/versao.dart` com `dart tool/gerar_versao.dart` (o CI
+      também gera a cada build).
+   3. **Adicionar** a entrada do changelog em §8.6, no formato EXATO
+      `- **V0.1.N — <resumo>:** …` (o `N` tem de ser o mesmo do pubspec).
+   ⚠️ **`test/versao_test.dart` ENFORCE os três:** `versao.dart`↔`pubspec` **e**
+   `pubspec`↔**entrada mais nova** `- **V0.1.N` do AGENTS.md. Se você bumpar o
+   pubspec e esquecer o changelog (ou vice-versa), o `flutter test` do CI
+   **falha** — então nenhuma IA se perde no número (foi o furo da V0.1.163: commits
+   em V0.1.163 com pubspec parado em 0.1.162; o teste antigo só via versao.dart↔pubspec e passava).
+2. A versão aparece no topo da tela principal (ao lado de "ADM-projetos") —
+   o usuário confirma que está rodando o APK certo.
+3. **Informar o número da versão na resposta do chat** (ex.: "Versão publicada: **V0.1.23**").
+4. **SEMPRE mandar o LINK DIRETO do APK na resposta do chat** (pedido do
+   usuário — não esquecer ao terminar qualquer tarefa que gera build). O CI
+   sobe DOIS assets na release fixa `v0.1.0`: `app-release.apk` (nome fixo) e
+   `taskix-v0.1.<N>.apk` (versionado). Mandar o **versionado**:
+   `https://github.com/viniciostristao1/adm-projetos/releases/download/v0.1.0/taskix-v0.1.<N>.apk`
+   Só enviar depois que `gh run list --workflow=build-apk.yml` mostrar
+   `completed success` e o asset existir (`gh release view v0.1.0 --json assets`).
+5. **SEMPRE fazer commit e push imediatamente após bump de versão** — nunca
+    deixar a versão só local. Padrão: `git add -A && git -c user.name="Vinícios Tristao" -c user.email="viniciostristao@gmail.com" commit -m "V0.1.<N>: <resumo>" && git push` e só então enviar o link do passo 4. ⚠️ Esquecer o push = o APK nunca é gerado e o usuário fica sem link (falha da V0.1.76).
+
+> ⚠️ **Correção (2026-12-02):** o workflow atual do CI **não roda `flutter test` nem `analyze`** — onde o texto acima diz que o teste "falha o CI", leia: falha no `flutter test` **local** (que é obrigatório antes do push, §3). **Novas entradas do changelog** (`- **V0.1.N — …`) entram **no topo** da lista em ordem decrescente do §8.6 (subseção "Chat com IA", logo acima da entrada mais nova).
+
+## 5. Definição de pronto
+
+- [ ] `flutter analyze` sem erro/warning e `flutter test -j 1` verde (inclui `backup_test.dart` — a REGRA DE OURO do §1 — e `versao_test.dart`).
+- [ ] Conteúdo do usuário protegido: nenhuma mudança em `Storage`/`models`/leitura-escrita sem manter a cadeia de proteção (snapshot por versão, `.bak`, guarda anti-esvaziamento).
+- [ ] Versão nos **três** lugares com o mesmo N (`pubspec`, `lib/versao.dart` gerado, entrada `- **V0.1.N` no §8.6) e commit + push **imediatos**.
+- [ ] CI `completed success` e o asset `taskix-v0.1.N.apk` existe na release `v0.1.0`; **link versionado + número da versão enviados ao usuário**.
+- [ ] Nenhum segredo/dado pessoal no diff; nada fora de `/root/adm-projetos/` (Muse no servidor = skill `muse-servidor`).
+- [ ] **Atualizar o §7 deste arquivo** (versão, nº de testes, pendências) e o §8 se a estrutura mudou.
+- [ ] `git status` limpo, nada de `flutter`/`dart` rodando.
+
+## 6. Canal externo
+
+- **GitHub Releases (distribuição):** o CI publica na release fixa `v0.1.0` (sobrescreve a cada build) os assets `taskix-v<versão>.apk` (versionado, à prova de cache) e `app-release.apk` (nome fixo). Link ao usuário = o versionado (§4).
+- **Muse (proxy FastAPI)** em `/opt/taskix-chat/` (serviço systemd `taskix-chat`, porta 8092; `conhecimento/` e `app.py`): fora desta pasta e em produção — roteiro e travas na skill `muse-servidor` e no `MUSE.md`. A chave do gateway de IA (`oc_sk_…`) vive **só** no `.env` do servidor e **nunca** aparece em repositório, relatório ou resposta; o app não carrega segredo de IA (auth = login Firebase do usuário).
+- **Firebase (nuvem):** **100% MANUAL por botão** (Configurações) desde a V0.1.24 — **NÃO re-introduzir sync automático** (causa histórica de perda de texto; detalhe no §8.6).
+- **Espelho no Claude:** Projeto privado "Muse" (fonte gerada em `/root/muse-claude/`, transporte pelo Drive do usuário) — fluxo no `MUSE.md` §7.
+- **Assinatura:** keystore de upload fixa (secrets `KEYSTORE_BASE64`/`KEYSTORE_PASSWORD`); permite atualizar por cima sem desinstalar.
+
+## 7. Estado atual (conferido em 2026-12-02)
+
+- **Versão:** `pubspec.yaml` `0.1.238+238` = `lib/versao.dart` (`V0.1.238`) = Release *Latest* "Taskix v0.1.238" (tag fixa `v0.1.0`; assets `taskix-v0.1.232…238.apk` e `app-release.apk`). O link versionado `…/releases/download/v0.1.0/taskix-v0.1.238.apk` responde HTTP 200. Último CI: sucesso. Repositório **PÚBLICO**, `main` sincronizado, árvore limpa.
+- **Layout:** a V0.1.238 **reverteu** o redesign da V0.1.237 (pílulas + dock + barra única + tema Nordic Azul, reprovado pelo usuário) e voltou exatamente ao layout da V0.1.236. Redesenho grande = preview + OK do usuário antes de publicar.
+- **Verificação:** `flutter analyze` → 14 infos antigos, **nenhum erro/warning**; `flutter test -j 1` → **187 testes, todos verdes** (o texto antigo dizia 161/185). **O CI não roda `analyze` nem `test`** (o texto antigo dizia que o `flutter test` falha o CI — não é verdade no workflow atual).
+- **Muse (servidor):** serviço `taskix-chat` ativo e `/health` responde `ok` com modelo `gpt-5.6-luna`. O `MUSE.md` §8 ainda diz "Padrão = `deepseek-v4.1-flash`" — **possivelmente desatualizado**; não conferi o `.env` (por regra, a chave e o `.env` não são lidos/mostrados). Conferir com o usuário antes de corrigir o `MUSE.md`.
+- **Numeração antiga:** `lib/editor.dart:59` (comentário) ainda diz "ver AGENTS.md §6" — hoje o §6 é "Canal externo"; o assunto está no §8.6. **Não corrigido** por ser código; a tabela de equivalência está no §0.
+- **Arquivos soltos na raiz:** 4 prints (`Screenshot_…`) e 4 imagens `file_…png` ficam versionados; não mexi.
+- **Não conferi:** o conteúdo de `/opt/taskix-chat/conhecimento/` e `app.py` (fora desta pasta); `.env` do servidor; estado da nuvem Firebase.
+- **Fase:** uso real pelo usuário, que pede correções pontuais; a nuvem é manual por botão.
+
+## 8. O projeto (referência)
+
+### 8.1 Visão geral
+
 
 App Android (Flutter) para **anotar ideias** em projetos, com listas numeradas, checkboxes, links, comentários, temas e backup.
 
@@ -56,9 +421,8 @@ App Android (Flutter) para **anotar ideias** em projetos, com listas numeradas, 
   release `v0.1.0`)
 - **Release APK:** `https://github.com/viniciostristao1/adm-projetos/releases/tag/v0.1.0`
 
----
+### 8.2 Estrutura de arquivos (apenas `lib/`)
 
-## 2. Estrutura de Arquivos (apenas `lib/`)
 
 ```
 lib/
@@ -84,7 +448,7 @@ lib/
 ├── lembretes.dart       # LembretesService (flutter_local_notifications) — lembretes rápidos
 │                        #   com notificação local do Android (item 5, V0.1.54)
 ├── versao.dart          # GERADO pelo CI a partir do `version:` do pubspec.yaml
-│                        # (`dart tool/gerar_versao.dart`) — NÃO editar à mão (ver §12)
+│                        # (`dart tool/gerar_versao.dart`) — NÃO editar à mão (ver §4)
 ├── voz_config.dart      # VozController (velocidade 0.85–1.25 + voz dii/faber,
 │                        # `voz_velocidade_v1`/`voz_id_v1`) — seção "Voz da Muse"
 │                        # nas Configurações; "Fala devagar" por conversa (menu ⋮
@@ -100,11 +464,10 @@ lib/
                          # fica como RESERVA. Chamado no main() (fire-and-forget).
 ```
 
----
+### 8.3 Modelos de dados
 
-## 3. Modelos de Dados
 
-### Nota (`models.dart`)
+#### Nota (`models.dart`)
 | Campo | Tipo | JSON key |
 |---|---|---|
 | `id` | `String` | `id` |
@@ -114,7 +477,7 @@ lib/
 | `comentario` | `String?` | `comentario` (omisso se null) |
 | `links` | `List<NotaLink>` | `links` (`url` + `titulo` opcional — título do YouTube) |
 
-### Projeto (`models.dart`)
+#### Projeto (`models.dart`)
 | Campo | Tipo | JSON key |
 |---|---|---|
 | `id` | `String` | `id` |
@@ -129,11 +492,10 @@ lib/
 > **Backward compat:** `fromJson` migra chave antiga `notas` → `tarefas`.
 > `senhaHash`/`senhaSalt` ausentes = projeto sem senha (`temSenha` false).
 
----
+### 8.4 Sistema de temas
 
-## 4. Sistema de Temas
 
-### Modo (enum em `tema.dart`)
+#### Modo (enum em `tema.dart`)
 `azul`, `escuro`, `neumB` (Dark Game), `bege`, `claude` (rótulo **Terracota**),
 `onix` (**Ônix**), `luz` (rótulo **Claro**) — **7 temas** (estilo inspirado no app
 Calis Timer: azul = navy plano com accent azul; bege = claro com as cores do tema
@@ -160,7 +522,7 @@ enum é **`luz`** (não `claro`): `claro` é nome LEGADO migrado p/ `azul` na ca
 - **Migração de temas antigos** (`TemaController.carregar`): `claro` → `azul`;
   `espresso`/`bege`/`begeNeum` → `bege`; padrão (sem preferência) = `azul`.
 
-### Claude Code (claude)
+#### Claude Code (claude)
 - Plano (sem sombras, `neumorfico: false`): cartões com borda de 1px
   `#2A2A2B`, cantos 10px, FAB terracota `#D97757` com ícone escuro.
 - Fonte **JetBrains Mono** (Regular/Medium/Bold, assets locais) aplicada via
@@ -174,7 +536,7 @@ enum é **`luz`** (não `claro`): `claro` é nome LEGADO migrado p/ `azul` na ca
   (`barraFerramentas` `#111213`) entre a caixinha (`#161617`) e o fundo
   (`#0C0C0D`).
 
-### Dark Neumorphism (neumB)
+#### Dark Neumorphism (neumB)
 - `AppCores.neumorfico == true` habilita superfícies em relevo (luz ↗ superior
   esquerda, sombra dupla difusa, SEM linhas/bordas — o highlight vem do brilho
   difuso).
@@ -196,7 +558,7 @@ enum é **`luz`** (não `claro`): `claro` é nome LEGADO migrado p/ `azul` na ca
   `projetoTxt` (texto DENTRO dos cartões) para os temas em que o cartão tem
   cor própria.
 
-### AppCores (ThemeExtension em `cores.dart`)
+#### AppCores (ThemeExtension em `cores.dart`)
 8 campos de cor por tema + 3 novos:
 
 | Campo | Uso |
@@ -218,7 +580,7 @@ enum é **`luz`** (não `claro`): `claro` é nome LEGADO migrado p/ `azul` na ca
 | `barraFerramentasFim` | Ponta escura do gradiente da barra de ferramentas |
 | `textoUI` | Texto da interface (títulos, abas, chips) |
 
-### Valores por tema
+#### Valores por tema
 
 **Azul** (plano, estilo Calis Timer — navy + accent azul):
 | Campo | Hex |
@@ -299,9 +661,8 @@ caixinhas (os temas planos renderizam o cartão do projeto com essa cor):
   (`app.notaInicio`) quando marcado, igual ao quadradinho dentro das
   caixinhas.
 
----
+### 8.5 Fluxo de telas
 
-## 5. Fluxo de Telas
 
 > **V0.1.173 — HomeShell + barra flutuante:** o app abre no `HomeShell`
 > (`lib/home_shell.dart`), com uma **barra inferior FLUTUANTE** de 3 destinos —
@@ -317,7 +678,7 @@ ProjetosScreen (lista de projetos — aba 1 do HomeShell)
   ├─ 🔔 (à ESQUERDA da lupa) → folha "Lembrete rápido": escrever + tocar num
   │       tempo (30 min · 2 h · 4 h · 24 h · Outro…) agenda uma NOTIFICAÇÃO
   │       local do Android; lista os agendados com X p/ cancelar (item 5,
-  │       V0.1.54). Detalhe em §6 "Lembretes".
+  │       V0.1.54). Detalhe em §8.6 "Lembretes".
   ├─ 🔍 → busca GLOBAL (projetos por nome + conteúdo das caixinhas em
   │       Tarefas/Ideias); tocar num resultado abre a caixinha
   │   (ACESSOS RÁPIDOS / prateleira RECENTES·ASSISTENTE·ESTUDOS REMOVIDOS na
@@ -396,7 +757,7 @@ ProjetosScreen (lista de projetos — aba 1 do HomeShell)
 > engolia o gesto e só dava para sair pelo botão "voltar" do Android. A alça
 > decorativa manual foi removida (agora vem do próprio showDragHandle).
 
-### Barra de navegação flutuante (`HomeShell`) — V0.1.173
+#### Barra de navegação flutuante (`HomeShell`) — V0.1.173
 Substituiu a prateleira de acessos rápidos (`_AcessosRapidos`, V0.1.110) E a
 função **Recentes**. O app abre no `HomeShell` (`lib/home_shell.dart`): uma barra
 inferior com **contorno próprio** (flutua, não cola no fundo; sombra nos temas
@@ -418,7 +779,7 @@ com relevo, borda 1px nos planos Terracota/Ônix) sobre um `IndexedStack`.
   existe (sem UI que dependa; `_recarregarRecentes` virou no-op) — pode voltar a
   ter uso futuro sem migração.
 
-### Barra de ferramentas da caixinha (`_CaixaNota`)
+#### Barra de ferramentas da caixinha (`_CaixaNota`)
 
 Barra com rolagem horizontal (o pino de arrastar fica fixo à esquerda). A
 **ORDEM dos botões é configurável** pelo usuário (Configurações → "Barra de
@@ -451,17 +812,16 @@ ordem salva de quem já usava o app. Ordem PADRÃO (esquerda→direita, após o 
 14. `cleaning_services` (limpar)
 15. `delete_outline` (excluir, vermelho)
 
----
+### 8.6 Comportamentos específicos (inclui o changelog `- **V0.1.N` — o `test/versao_test.dart` lê estas entradas)
 
-## 6. Comportamentos Específicos
 
-### Lista numerada
+#### Lista numerada
 - **Tarefas:** ao pressionar Enter, se a linha anterior é numerada, insere `"N- "` automaticamente.
 - O botão de numeração **alterna o número da linha do cursor**: remove o `"N- "` se existir, ou adiciona o próximo número. Não insere linhas novas (quem cria linha é o Enter).
 - **Ideias:** sem numeração automática, sem botão de lista.
 - Nova caixinha em Tarefas inicia com `"1- "`; Ideias inicia vazio.
 
-### Itens de to-do (quadradinhos ☐/☑)
+#### Itens de to-do (quadradinhos ☐/☑)
 - Botão `checklist` **converte a LINHA DO CURSOR** em item de to-do (ou remove
   o quadradinho se a linha já for um item) — funciona em qualquer linha, como
   o botão de numeração. Não cria mais linha no fim do texto.
@@ -506,7 +866,7 @@ ordem salva de quem já usava o app. Ordem PADRÃO (esquerda→direita, após o 
   marcado/desmarcado — hit-test com `TextPainter` no `_toqueTexto`, detectado
   por `Listener` (eventos crus, sem disputa de gestos com o campo de texto).
 
-### Voltar de outro app com o cursor
+#### Voltar de outro app com o cursor
 - **Reabertura do teclado (V0.1.38; refinada V0.1.54; robusta V0.1.83):** se a
   caixinha estava sendo editada ao SAIR do app (`_tinhaFocoAoParar`, gravado em
   `inactive`/`paused`/`hidden`), ao voltar (`resumed`) recriamos a conexão de
@@ -531,7 +891,7 @@ ordem salva de quem já usava o app. Ordem PADRÃO (esquerda→direita, após o 
   com o foco mantido — daí o bug intermitente "não consigo continuar
   digitando ao voltar", pior nas trocas rápidas.
 
-### Esconder o teclado (setinha para baixo) — solta o foco (V0.1.42)
+#### Esconder o teclado (setinha para baixo) — solta o foco (V0.1.42)
 - **Bug corrigido:** ao apertar a setinha do teclado para escondê-lo, ele
   "saía e voltava" (às vezes precisava insistir 2-3×), pior clicando no FIM de
   um texto. Causa: o Android some com o teclado mas o Flutter MANTÉM o foco na
@@ -573,7 +933,7 @@ ordem salva de quem já usava o app. Ordem PADRÃO (esquerda→direita, após o 
   Freio: o callback só age com o teclado À VISTA (`viewInsets.bottom > 0` e
   `_foco.hasFocus`); e `didChangeMetrics` cancela o `_debounce` ao esconder.
 
-### Caderno (caixinha longa)
+#### Caderno (caixinha longa)
 - `maxLines: 24`; além disso o texto rola por dentro (Scrollbar). Botão
   `unfold_more` alterna o scroll interno entre topo e pé.
 - **Cursor sempre acima do teclado E do "+" (V0.1.38):** o `TextField` usa
@@ -595,7 +955,7 @@ ordem salva de quem já usava o app. Ordem PADRÃO (esquerda→direita, após o 
   tudo isso sem timers nem medições.
 - Sem `ConstrainedBox`, a altura da caixinha é limitada só por `maxLines: 24`.
 
-### Minimizar caixinha (botão "•••" — V0.1.86; revisado na V0.1.89)
+#### Minimizar caixinha (botão "•••" — V0.1.86; revisado na V0.1.89)
 - O botão `more_horiz` ("•••") da barra alterna minimizar/expandir. Minimizada,
   a caixinha **esconde a BARRA DE FERRAMENTAS** (V0.1.89 — pedido do usuário) e
   mostra só as **3 primeiras linhas** do texto; o resto do conteúdo continua
@@ -624,7 +984,7 @@ ordem salva de quem já usava o app. Ordem PADRÃO (esquerda→direita, após o 
 - Ao minimizar/maximizar, `_guardarTudo()` derrama o texto da IME antes de
   esconder o campo (mesma proteção do resto do app).
 
-### Senha de projeto — tranca de conveniência (V0.1.93)
+#### Senha de projeto — tranca de conveniência (V0.1.93)
 - Long-press no projeto → "Editar pasta" → "Proteger com senha" (pede +
   confirma) ou "Remover senha" (exige a senha atual). Guarda só salt + hash
   SHA-256 (`seguranca.dart`); **NÃO** criptografa o conteúdo.
@@ -637,21 +997,21 @@ ordem salva de quem já usava o app. Ordem PADRÃO (esquerda→direita, após o 
   projetos trancados) — é o caminho de recuperação se a senha for esquecida
   (coerente com a REGRA DE OURO de nunca perder conteúdo).
 
-### Lembrete semanal de backup (V0.1.93)
+#### Lembrete semanal de backup (V0.1.93)
 - Configurações → Backup → "Lembrete semanal de backup" (toggle + dia + hora).
   `LembretesService.configurarBackupSemanal` agenda uma notificação RECORRENTE
   (`matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime`, id fixo
   `_idBackupSemanal = 900001`). Só NOTIFICA para você lembrar — NÃO faz backup
   sozinho (a nuvem segue 100% manual). Reagenda no `init()` se estiver ativo.
 
-### Atalho "Nova nota" ao segurar o ícone (V0.1.93)
+#### Atalho "Nova nota" ao segurar o ícone (V0.1.93)
 - `quick_actions` registra o App Shortcut `nova_nota` em `_configurarAtalhos`
   (initState da home). Ao disparar, `_novaNotaRapida` abre o projeto "Notas
   rápidas" (cria se não existir) com `ProjetoScreen(adicionarAoAbrir: true)`,
   que no initState cria uma caixinha nova em Tarefas e foca nela. Funciona no
   cold start: recarrega `Storage` antes de criar/abrir.
 
-### Arrastar caixinha para a esquerda = excluir (V0.1.92)
+#### Arrastar caixinha para a esquerda = excluir (V0.1.92)
 - Cada caixinha da lista (`ReorderableListView` em `projeto_screen.dart`) é
   envolvida num `Dismissible` (`direction: endToStart`, fundo vermelho com
   lixeira) cujo `onDismissed` chama o `_excluir(aba, i)` já existente — ou
@@ -662,7 +1022,7 @@ ordem salva de quem já usava o app. Ordem PADRÃO (esquerda→direita, após o 
   reordenar (pino) não brigam — mesmo arranjo já usado nos cartões de projeto
   da home (`_arrastavel`).
 
-### Desfazer (undo)
+#### Desfazer (undo)
 - **Botão `undo` na barra da caixinha:** desfaz o "movimento" anterior, em
   VÁRIOS níveis. Usa `HistoricoTexto` (editor.dart): guarda o texto ANTES de
   cada movimento. Um novo movimento (novo ponto de desfazer) começa quando:
@@ -688,7 +1048,7 @@ ordem salva de quem já usava o app. Ordem PADRÃO (esquerda→direita, após o 
   `_excluirComUndo`. O botão de excluir SAIU da linha da pasta na home.
 - `mostrarAviso`/`mostrarAvisoAcao` (editor.dart) usam SnackBar **+ Timer** para forçar o fechamento mesmo com animações do sistema desativadas.
 
-### Backup em arquivo (exportar/importar)
+#### Backup em arquivo (exportar/importar)
 - **Exportar:** gera `adm-projetos-backup-AAAA-MM-DD-hhmm.json` (mesmo JSON do Storage) e abre o menu de compartilhamento (`share_plus`).
 - **Importar:** escolhe arquivo (`file_picker`), valida o JSON e pergunta: **Substituir tudo** ou **Somar ao que existe** (mescla por id).
 - **Restaurar de texto colado (V0.1.58):** ⚙️ → Backup → "Restaurar de um texto
@@ -701,7 +1061,7 @@ ordem salva de quem já usava o app. Ordem PADRÃO (esquerda→direita, após o 
   arquivo nem nuvem. Nasceu do incidente 2026-08-22 (perda de dados na
   reinstalação).
 
-### Backup automático (.bak) + snapshots + backup do Google (V0.1.42–45)
+#### Backup automático (.bak) + snapshots + backup do Google (V0.1.42–45)
 - **`.bak` no disco:** cada gravação (`salvar`/`marcarModificacaoEm`) guarda a
   versão ANTERIOR do `adm_projetos.json` em `adm_projetos.bak.json` (só quando
   o conteúdo muda). O `carregar()` RESTAURA do `.bak` se o principal estiver
@@ -736,7 +1096,7 @@ ordem salva de quem já usava o app. Ordem PADRÃO (esquerda→direita, após o 
   backup na nuvem (locais e re-configuráveis); projetos ficam intactos (arquivos).
   Mesma família do incidente 2026-08-22 (desinstalar restaurava estado antigo).
 
-### Sincronização com a nuvem (Firebase) — 100% MANUAL (por botão)
+#### Sincronização com a nuvem (Firebase) — 100% MANUAL (por botão)
 - **`SyncService`** (sync_service.dart, ChangeNotifier): doc `usuarios/{uid}` no
   Firestore com `{dados: JSON, atualizadoEm: ms, email}`.
 - ⚠️ **NADA sobe ou desce sozinho.** O app é SEMPRE local; a nuvem é só um
@@ -779,7 +1139,7 @@ ordem salva de quem já usava o app. Ordem PADRÃO (esquerda→direita, após o 
   antes de atualizar/desinstalar; ao reinstalar entre com a MESMA conta e
   toque em Baixar".
 
-### Lembretes rápidos (notificação local) — sininho (V0.1.54/55)
+#### Lembretes rápidos (notificação local) — sininho (V0.1.54/55)
 - **`LembretesService`** (lembretes.dart, ChangeNotifier singleton) sobre
   `flutter_local_notifications` + `timezone`. Inicializado no `main()`
   (try/catch, como o Firebase). Canal `lembretes` (Importance.high).
@@ -878,11 +1238,11 @@ ordem salva de quem já usava o app. Ordem PADRÃO (esquerda→direita, após o 
   **core library desugaring** (`isCoreLibraryDesugaringEnabled = true` +
   `desugar_jdk_libs:2.1.4`), exigido pelo plugin.
 
-### Digitação por voz
+#### Digitação por voz
 - O formatador `LinhasNumeradas` só age quando o texto CRESCE e termina com `\n` — não interfere com backspace nem com voz.
 - A correção de maiúscula (`maiusculaAposItem`) roda **2 segundos após pausa** na digitação (debounce), não durante — para não quebrar o ditado.
 
-### Links (até 3) e títulos de vídeo
+#### Links (até 3) e títulos de vídeo
 - A caixinha guarda até 3 links (`Nota.links`, cada um com `url` + `titulo`).
 - **Botões do diálogo (V0.1.48/49/50):** "Colar" (cola a área de transferência no
   1º campo vazio, ou no 1º) e "Limpar" (apaga todos os campos) — além de
@@ -902,7 +1262,7 @@ ordem salva de quem já usava o app. Ordem PADRÃO (esquerda→direita, após o 
   que era o eco do título vira `links[0].titulo` e é limpo (comentário manual
   sem link é mantido).
 
-### Busca com destaque (V0.1.42 — reescrita)
+#### Busca com destaque (V0.1.42 — reescrita)
 - O termo ativo da busca é passado às caixinhas (`termoBusca`) e o destaque
   (fundo amarelo) é montado DENTRO do próprio `buildTextSpan` do TextField, por
   um `BuscaController extends TextEditingController` (editor.dart): o campo usa
@@ -913,7 +1273,7 @@ ordem salva de quem já usava o app. Ordem PADRÃO (esquerda→direita, após o 
   layout do texto, nunca sai do lugar. Quando `termo` está vazio, o controlador
   delega ao `super.buildTextSpan` (preserva o sublinhado de composição do IME).
 
-### Busca GLOBAL na tela inicial (lupa) — V0.1.42
+#### Busca GLOBAL na tela inicial (lupa) — V0.1.42
 - A lupa da tela inicial (`ProjetosScreen`) agora busca **tudo**: nomes de
   projetos E o conteúdo (texto + comentário) das caixinhas em Tarefas e Ideias
   de todos os projetos. Com termo, `_resultadosBusca` monta um `ListView` com
@@ -924,7 +1284,7 @@ ordem salva de quem já usava o app. Ordem PADRÃO (esquerda→direita, após o 
   destacado (`termoInicial`) e rolando até a caixinha (`notaAlvo` →
   `_irParaNota` via `Scrollable.ensureVisible` na GlobalKey da caixinha).
 
-### Menu de seleção (recortar/copiar/colar) ACIMA
+#### Menu de seleção (recortar/copiar/colar) ACIMA
 - O menu de seleção usa o posicionamento PADRÃO do Flutter
   (`contextMenuBuilder: _menuSelecao` → `AdaptiveTextSelectionToolbar.editableText`),
   que abre ACIMA da seleção quando cabe.
@@ -939,14 +1299,14 @@ ordem salva de quem já usava o app. Ordem PADRÃO (esquerda→direita, após o 
   `AdaptiveTextSelectionToolbar.editableText` — não precisa mais montar os
   botões na mão.
 
-### Comentário e títulos dos links
+#### Comentário e títulos dos links
 - Em **Tarefas:** o campo de comentário manual é toggle (expande/recolhe).
 - Em **Ideias:** sempre visível se existir.
 - Os TÍTULOS dos links ficam na mesma sub-caixinha, ACIMA do campo de
   comentário, e são sempre visíveis quando há links (nos dois modos).
 - Texto em cor mais fraca (alpha 0.55).
 
-### Backup
+#### Backup
 - Botão ao lado da engrenagem na tela principal ("Copiar backup"): copia
   **todos os projetos** para o clipboard. **V0.1.59:** além da parte legível
   (`- - -`), anexa no fim um bloco `###TASKIX-BACKUP-JSON###` + o JSON COMPLETO
@@ -954,7 +1314,7 @@ ordem salva de quem já usava o app. Ordem PADRÃO (esquerda→direita, após o 
   fielmente (caixinhas separadas, comentários, links, checkbox). Backups antigos
   (só a parte legível) ainda restauram, mas com uma caixinha por aba.
 
-### Salvamento automático
+#### Salvamento automático
 - `Storage.instance.salvar()` é chamado após cada ação (criar, editar, excluir, reordenar, check, link, comentário).
 - Dentro do `_CaixaNota`, o texto **salva a CADA TECLA** (`_mudou` grava na hora) —
   o debounce de 2s ficou SÓ para a correção de maiúsculas (`maiusculaAposItem`),
@@ -976,7 +1336,7 @@ ordem salva de quem já usava o app. Ordem PADRÃO (esquerda→direita, após o 
   copiar desliga as edições do salvamento e os dados "somem". `_aoMudarStorage`
   e `_abrirConfig` re-atribuem a referência, sem cópia.
 
-### Chat com IA (V0.1.95) — módulo ISOLADO `lib/chat/`
+#### Chat com IA (V0.1.95) — módulo ISOLADO `lib/chat/`
 Janela de chat com uma IA (gateway **OpenCode Go**, modelo `muse-spark-1.3-contributor`
 com fallback) para discutir projetos; preset **Coach** = treinador do Calis Timer (vê o
 desempenho do usuário). Aberto pela caixinha **ASSISTENTE** dos acessos rápidos da home
@@ -1527,291 +1887,12 @@ um `FloatingActionButton.small` à esquerda do "+"; migrado para a caixinha em V
 - **Armazenamento:** a conversa atual é local (`chat_store.dart`, chave `taskix_chat_v1`) —
   **não** toca no `Storage` dos projetos nem na cadeia de proteção (REGRA DE OURO intacta).
 
----
+### 8.7 Histórico de decisões
 
-## 7. CI/CD — Build do APK
-
-**Trigger:** push na `main` (pastas `lib/`, `pubspec.yaml`, `android/`, `.github/workflows/`) + manual (`workflow_dispatch`).
-
-**Fluxo:**
-1. Checkout + Java 17 + Flutter 3.44.7
-2. `flutter pub get`
-3. Decodifica `secrets.KEYSTORE_BASE64` → `android/app/upload-keystore.jks`
-4. Cria `android/key.properties` com senhas do `secrets.KEYSTORE_PASSWORD`
-5. `flutter build apk --release`
-6. Publica na release `v0.1.0`: sobe **`taskix-v<versao>.apk`** (nome VERSIONADO,
-   à prova de cache — cada versão é um download distinto) + o `app-release.apk`
-   fixo (compat.), e ajusta título/notas da release para a versão atual. ⚠️
-   Motivo (V0.1.62): reinstalar do mesmo nome `app-release.apk` servia APK em
-   CACHE → usuário reinstalava versão velha achando que atualizou. Sempre
-   orientar a baixar o **`taskix-v<versao>.apk`** e conferir a versão no topo da
-   tela inicial.
-
-**Secrets necessários:** `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`
-
-**Keystore local:** `android/app/upload-keystore.jks` + `android/key.properties` (não commitados — `.gitignore` ignora `*.jks` e `key.properties`).
-
----
-
-## 8. Comandos Úteis (sempre na pasta `/root/adm-projetos`)
-
-```bash
-# Análise estática
-flutter analyze
-
-# Testes (161 testes)
-flutter test
-
-# Build local (não usado — build é feito no GitHub Actions)
-flutter build apk --release
-
-# Commit + push (usar este padrão)
-cd /root/adm-projetos && git add -A && \
-  git -c user.name="Vinícios Tristao" -c user.email="viniciostristao@gmail.com" \
-  commit -m "<mensagem>" && git push
-
-# Acompanhar build
-gh run list --repo viniciostristao1/adm-projetos --limit 1 --json status,conclusion
-
-# ⚠️ REGRA OBRIGATÓRIA: SEMPRE avisar o usuário quando o build do APK
-# terminar (sucesso ou falha). Após um push, aguardar ~13 min (ou usar
-# `gh run watch <id> --exit-status`) e informar o resultado — ex.: "APK
-# publicado: V0.1.32". Se o build ficar parado (in_progress sem logs por
-# muito tempo), cancelar e re-disparar com `gh workflow run`.
-
-# Baixar APK da release
-gh release download v0.1.0 --repo viniciostristao1/adm-projetos --clobber
-```
-
----
-
-## 9. Padrões de Código
-
-### Adicionar nova cor ao tema
-1. Adicionar campo `final Color` em `AppCores` (`cores.dart`)
-2. Atualizar construtor, `copyWith`, `lerp`
-3. Definir valor nas 7 constantes (`azul`, `escuro`, `neumB`, `bege`, `claude`, `onix`, `luz`)
-4. Acessar via `Theme.of(context).extension<AppCores>() ?? AppCores.azul`
-
-### Adicionar novo botão na barra da caixinha
-- Usar `_BotaoMini(icone:, tooltip:, onTap:, cor: onBarra)` dentro do `Row` da barra de ferramentas em `_CaixaNotaState.build`.
-
-### Adicionar nova tela
-- Criar arquivo `lib/nova_tela.dart` com `StatefulWidget`
-- Navegar via `Navigator.push(context, MaterialPageRoute(builder: (_) => NovaTela(...)))`
-- Após retorno, chamar `_salvar()` + `setState()` se necessário.
-
-### Dependências
-- **path_provider:** `^2.1.6` — acesso ao diretório de documentos
-- **shared_preferences:** `^2.5.5` — preferências do usuário
-- **pdf:** `^3.11.3` + **printing:** `^5.14.2` — gerar/compartilhar PDF do projeto
-- **share_plus:** `^12.0.1` — compartilhar arquivo de backup
-- **file_picker:** `^10.3.3` — escolher arquivo de backup para importar
-- **image_picker:** `^1.1.2` — escolher imagem da galeria (OCR)
-- **google_mlkit_text_recognition:** `^0.14.0` — OCR local (ML Kit)
-- **firebase_core / firebase_auth / cloud_firestore** — nuvem manual (§6)
-- **flutter_local_notifications:** `^19.0.0` + **timezone:** `^0.10.0` —
-  lembretes com notificação local (item 5, V0.1.54). Exigem core library
-  desugaring no `app/build.gradle.kts` (`desugar_jdk_libs:2.1.4`).
-- **crypto:** `^3.0.6` — SHA-256 salgado da senha de projeto (V0.1.93; só hash,
-  NÃO criptografa conteúdo). Ver `seguranca.dart`.
-- **quick_actions:** `^1.1.0` — App Shortcut "Nova nota" (segurar o ícone do
-  app). Configurado no `_ProjetosScreenState` (V0.1.93).
-- **flutter_launcher_icons:** `^0.14.4` — gerar ícones do app (dev only)
-- Não há pacote `http` — requisições HTTP usam `dart:io` `HttpClient` diretamente.
-
----
-
-## 10. Testes (185 testes)
-
-### `test/widget_test.dart` (8 testes)
-- Serialização de `Nota`
-- Serialização de `Projeto` com tarefas
-- Projeto com listas vazias
-- Migração de dados antigos (`notas` → `tarefas`)
-- Serialização de `NotaLink` (até 3 links com título)
-- Migração de `link` antigo → `links[0]` (título vindo do comentário-eco)
-- Comentário manual sem link é mantido; `centralizada` serializa
-
-### `test/numeracao_test.dart` (11 testes)
-- `proximoNumeroLista`: vazio, sequência existente, sem números
-- `LinhasNumeradas`: Enter cria número, sem alteração sem newline, backspace não re-insere, Enter sem número não numera, sequência 1→2→3
-- `maiusculaAposItem`: maiúscula após prefixo, já maiúsculo, sem prefixo
-
-### `test/salvamento_test.dart` (3 testes)
-- Texto digitado sobrevive à saída imediata da tela (sem esperar timers)
-- Texto em composição do IME sobrevive à saída imediata
-- Dispose derrama o texto do controlador para o modelo (`_guardarTudo`)
-
-### `test/todo_test.dart` (5 testes)
-- `LinhasNumeradas`: Enter continua `☐` depois de linha `☐` e de linha já marcada `☑` (regressão V0.1.24: só `☐` criava), e dado antigo sem VS15 ganha `☐\uFE0E `
-- `Nota.fromJson` normaliza quadradinhos antigos sem VS15 (regressão: carregava como emoji)
-- Toque no quadradinho de dado antigo (sem VS15) grava `☑\uFE0E` (não vira emoji)
-
-### `test/undo_link_test.dart` (7 testes)
-- Desfazer restaura a palavra digitada e apagada (composição realista do IME)
-- Desfazer restaura a rajada inteira de apagamentos
-- Diálogo de links abre sem exceção (regressão da tela branca)
-- Digitar URL e Salvar no diálogo não crasham
-- Centralizar com seleção centraliza a LINHA (espaços calculados) e desfazer reverte
-- Centralizar sem seleção mostra aviso e não altera nada
-- Busca destaca o termo no texto da caixinha (via `BuscaController`; a caixinha
-  some da lista quando o termo não ocorre)
-
-### `test/melhorias_test.dart` (4 testes — V0.1.42 / V0.1.54)
-- to-do criado numa 2ª linha VAZIA nasce na 2ª linha (regressão do bug #2 —
-  `_linhaDoCursor` sem o recuo)
-- lupa global acha palavra dentro de Ideias e, ao tocar, abre a `ProjetoScreen`
-  na aba certa mostrando a caixinha
-- lupa global também acha projeto por nome (seção "PROJETOS")
-- **(V0.1.63)** esconder o teclado solta o foco IMEDIATAMENTE; e durante
-  composição IME (meio de uma palavra) um "altura 0" passageiro NÃO solta o foco
-
-### `test/desfazer_test.dart` (7 testes)
-- `HistoricoTexto` (undo multi-nível): digitar uma rajada cria UM ponto de
-  desfazer; rajada de apagamento empilha uma vez; apagar/digitar/apagar cria
-  movimentos separados (troca de sentido); PAUSA entre digitações cria níveis
-  separados; `empilhar`/`suprimir` para ações da barra; limpar tudo é
-  desfazível; `comecar` zera o histórico
-
-### `test/fonte_test.dart` (1 teste)
-- O subset embutido (Noto Sans Symbols 2) carrega e renderiza ☐/☑/☒ com glifo real (métrica diferente da fonte de teste — garante que o fallback consulta a fonte e não cai no tofu/emoji)
-
-### `test/tema_test.dart` (7 testes)
-- `Modo` tem exatamente os 5 temas (Azul, Escuro, Dark Game, Bege, Claude Code)
-- Nomes antigos (claro/bege/begeNeum) não existem mais
-- Os 5 temas constroem as superfícies (Caixa3D, BotaoNeum, Fundo, TextField) sem erro
-
-### `test/lembrete_dia_semana_test.dart` (4 testes — V0.1.87/88)
-- `quandoComDiaSemana`: exemplo do usuário ("22/09 • 09:00 • Terça-feira"), zero
-  à esquerda em dia/mês/hora, os 7 dias por extenso (Segunda a Domingo),
-  meia-noite e 23:59
-
-### `test/minimizar_test.dart` (9 testes — V0.1.86/89)
-- Serialização de `Nota.minimizada`: round-trip preserva; JSON antigo sem o
-  campo vira `false`; `toJson` omite quando false
-- Widget real (`ProjetoScreen`): botão `•••` minimiza (campo some, prévia com
-  `maxLines: 3` + `ellipsis`, estado salvo no modelo) e expande de novo
-- **(V0.1.89)** minimizada OCULTA a barra de ferramentas e mostra os botões
-  copiar + `•••` no fim do texto; copiar continua copiando o texto INTEIRO
-  (mock do clipboard) e o `•••` da prévia expande (barra e campo voltam)
-- **(V0.1.89)** a prévia corta as 3 primeiras linhas INTEIRAS sem "…" (o
-  corte numa quebra "dura" de linha não come a 3ª linha)
-- Minimizada mantém os títulos dos links visíveis e esconde o comentário
-- Com busca ativa a caixinha minimizada aparece expandida (estado salvo intacto)
-
-### `test/senha_test.dart` (8 testes — V0.1.93)
-- `hashSenha`/`gerarSalt`: determinístico (mesmo salt+senha → mesmo hash),
-  senha errada não confere, salts diferentes → hashes diferentes, nunca guarda
-  a senha em texto puro (SHA-256 hex de 64 chars), salt aleatório.
-- Serialização do `Projeto` com senha: round-trip preserva `senhaHash`/
-  `senhaSalt` E o conteúdo (REGRA DE OURO — backup/restore não perde nada; a
-  senha ainda confere depois); sem senha os campos são omitidos (`temSenha`
-  false); JSON antigo sem os campos carrega como sem senha.
-
-### `test/reorder_secoes_prioridade_test.dart` (8 testes — V0.1.94)
-- Reorder com QUATRO seções por prioridade (FOCO / EM ANDAMENTO / PRÓXIMOS /
-  OUTROS) contra o `ReorderableListView` real, foco=amarelo, próximos=verde.
-  `secaoDe`: FOCO vence (cor foco + andamento = FOCO; andamento > próximos);
-  `montarLinhas` na ordem certa; mover dentro de FOCO/EM ANDAMENTO; FOCO não
-  vaza p/ baixo; PRÓXIMOS (seção do meio, limitada dos dois lados) não vaza p/
-  cima (EM ANDAMENTO) nem p/ baixo (OUTROS); sem FOCO/EM ANDAMENTO, PRÓXIMOS é
-  a 1ª seção. Réplica fiel de `_secaoDoProjeto` + `_linhasComSecoes` +
-  `_reordenarComSecoes`.
-
-### `test/backup_test.dart` (11 testes — V0.1.43/44/45)
-- `salvar` guarda a versão anterior no `.bak`
-- `carregar` restaura do `.bak` quando o principal está corrompido
-- `carregar` restaura do `.bak` quando o principal sumiu
-- Esvaziamento explícito (último projeto excluído → `liberarEsvaziamento`) persiste
-- Gravação VAZIA é bloqueada quando o arquivo tem conteúdo (guarda anti-esvaziamento)
-- Mudança de versão preserva snapshot do arquivo anterior (`adm_projetos.json.v<versao>`)
-- `carregar` restaura de snapshot de versão anterior
-- JSON truncado no meio é REPARADO (recupera os projetos gravados antes do corte)
-- Um projeto inválido não derruba os demais (carregamento tolerante)
-- Principal ilegível é preservado em `.corrompido` (1ª cópia, nunca sobrescrita)
-
-### `test/versao_test.dart` (2 testes — V0.1.163)
-- `versao.dart == version do pubspec` (trava o dessync; manda rodar o gerador)
-- `versao.dart` avisa que é gerado
-
-### `test/voz_config_test.dart` (3 testes — V0.1.163)
-- Defaults (1.04×, dii) sem nada salvo
-- Roundtrip + faixas/vozes inválidas caem no seguro
-- `Conversa.falaDevagar`: default false, JSON antigo sem a chave compatível
-
-### `test/chat_actions_test.dart` (11 testes — V0.1.163)
-- Parse (válidos, case-insensitive, desconhecido/quebrado ignorados), limpeza
-- Execução com fakes (sucesso, passado rejeitado, default Estudos, parcial não
-  executa, máx. 2, gigante/vazio ignorados, falha vira aviso)
-
-### `test/voltar_pastas_test.dart` (2 testes — V0.1.170)
-- Projeto com `modoPastasInicial`: entrar na pasta, 1º voltar do sistema volta
-  À GRADE (rota preservada), 2º voltar sai para a lista
-- Sem `modoPastasInicial`: voltar sai direto (comportamento antigo intacto)
-
-### `test/barra_test.dart` (1 teste — V0.1.227)
-- `HomeShell` em 390px: sem overflow (exceção = falha), barra ≤ 56px de altura,
-  todo `InkWell` da barra com ≥ 48px de altura e a Muse com área ≥ 48x48.
-  (Com CHAT ligado o `pumpAndSettle` nunca acaba por causa da Muse que respira
-  em loop — usa frames fixos; cobre os dois modos.)
-
----
-
-## 11. Restrições e Cuidados
-
-- **⚠️ NUNCA apagar/sobrescrever o conteúdo do usuário** — ver a "REGRA DE
-  OURO" no topo deste arquivo: snapshot por versão, `.bak`, guarda
-  anti-esvaziamento e testes de `backup_test.dart` são OBRIGATÓRIOS em toda
-  nova versão.
-- **NÃO usar `http` package** — usar `dart:io` `HttpClient` para requisições (app Android-only, não precisa de compatibilidade web).
-- **Não remover `_debounce` de 2s** — necessário para ditado por voz.
-- **Não usar `const` com acesso a campo de instância** (ex: `const FloatingActionButtonThemeData(backgroundColor: AppCores.azul.fab)` — dá erro de compilação).
-- **Sempre rodar `flutter analyze` antes de commitar** — sem issues.
-- **Sempre rodar `flutter test`** — 161 testes devem passar.
-- **Nunca commitar `android/key.properties` ou `*.jks`** — já no `.gitignore`.
-- **Assinatura do APK é fixa** — permite atualizar o app sem desinstalar.
-- **VPS com pouca RAM — trabalho leve (incidente 2026-10-12: swap 100%, PSI alto após
-  `flutter test` + venv de teste):** ~4 GB de RAM, sem build local de APK (o CI faz).
-  1 comando pesado por vez; `pip install` de teste só em venv descartável em `/tmp`;
-  após comandos pesados, conferir resíduos (`ps`); em alerta de pressão, ver `free -m` +
-  maiores consumidores e só matar sessão ociosa **confirmada** (identificar a própria
-  sessão pela cadeia de PPID antes; nunca matar às cegas).
-
----
-
-## 12. Fluxo de Release (versão do app)
-
-A cada publicação de APK:
-
-1. **Versão em TRÊS lugares, com o MESMO número N** (fonte única = `pubspec.yaml`):
-   1. **Bumpar** o `version:` do `pubspec.yaml` (`0.1.163+163` → `0.1.164+164`).
-   2. **Regenerar** `lib/versao.dart` com `dart tool/gerar_versao.dart` (o CI
-      também gera a cada build).
-   3. **Adicionar** a entrada do changelog em §6, no formato EXATO
-      `- **V0.1.N — <resumo>:** …` (o `N` tem de ser o mesmo do pubspec).
-   ⚠️ **`test/versao_test.dart` ENFORCE os três:** `versao.dart`↔`pubspec` **e**
-   `pubspec`↔**entrada mais nova** `- **V0.1.N` do AGENTS.md. Se você bumpar o
-   pubspec e esquecer o changelog (ou vice-versa), o `flutter test` do CI
-   **falha** — então nenhuma IA se perde no número (foi o furo da V0.1.163: commits
-   em V0.1.163 com pubspec parado em 0.1.162; o teste antigo só via versao.dart↔pubspec e passava).
-2. A versão aparece no topo da tela principal (ao lado de "ADM-projetos") —
-   o usuário confirma que está rodando o APK certo.
-3. **Informar o número da versão na resposta do chat** (ex.: "Versão publicada: **V0.1.23**").
-4. **SEMPRE mandar o LINK DIRETO do APK na resposta do chat** (pedido do
-   usuário — não esquecer ao terminar qualquer tarefa que gera build). O CI
-   sobe DOIS assets na release fixa `v0.1.0`: `app-release.apk` (nome fixo) e
-   `taskix-v0.1.<N>.apk` (versionado). Mandar o **versionado**:
-   `https://github.com/viniciostristao1/adm-projetos/releases/download/v0.1.0/taskix-v0.1.<N>.apk`
-   Só enviar depois que `gh run list --workflow=build-apk.yml` mostrar
-   `completed success` e o asset existir (`gh release view v0.1.0 --json assets`).
-5. **SEMPRE fazer commit e push imediatamente após bump de versão** — nunca
-    deixar a versão só local. Padrão: `git add -A && git -c user.name="Vinícios Tristao" -c user.email="viniciostristao@gmail.com" commit -m "V0.1.<N>: <resumo>" && git push` e só então enviar o link do passo 4. ⚠️ Esquecer o push = o APK nunca é gerado e o usuário fica sem link (falha da V0.1.76).
-
-## 13. Histórico de Decisões
 
 | Decisão | Motivo |
 |---|---|
+| **Padronização da documentação (2026-12-02; sem versão nova)** | AGENTS reorganizado na numeração fixa §0–§8 **só movendo texto** (tabela "§ antigo → § novo" no §0; o changelog `- **V0.1.N` ficou inteiro no §8.6 porque o `test/versao_test.dart` o lê); criados `CLAUDE.md`, `PROTOCOLO_VPS.md`, `README.md` real, as skills `publicar-taskix` e `muse-servidor` e o guarda `test/docs_padrao_test.dart`. Achados corrigidos no texto: o CI **não** roda `flutter test`; contagem real de testes 187 (o texto dizia 161/185). Nada de `lib/`, `android/`, workflow ou servidor foi alterado. |
 | **Previsão do tempo diária às 6:15 (V0.1.187)** | Pedido do usuário. Notificação local **todo dia exceto domingo** às **6:15** com a previsão de **Lajeado**: mín/máx, chuva do dia (janela início–fim, pelo `precipitation` horário) e chuva dos próximos 3 dias em mm. **Arquitetura (sem FCM/push nem background):** o SERVIDOR (`tempo.py`: `mensagens_notif` + novo `GET /tempo_notif` autenticado no `app.py`) gera as mensagens das próximas manhãs reusando o Open-Meteo; o APP, ao abrir, chama `ChatService.buscarTempoNotif()` e `LembretesService.agendarPrevisaoTempo()` reagenda os **alarmes locais exatos** das próximas **3 manhãs úteis** (conteúdo fresco a cada app-open; re-agenda no boot via init). **Canal + ícone próprios** (`tempo_v1` + `ic_tempo` nuvem) distintos do lembrete rápido (📁). Toggle em Configurações → "Previsão do tempo (6:15)". Precisa do login (token do dono) p/ o endpoint. |
 | **Chat da Muse: seleção de texto + botões na bolha (V0.1.186)** | Pedido do usuário. (1) A resposta da Muse virou **`SelectableText`** (no `_bolha`) → segurar seleciona uma PARTE do texto (antes o long-press abria o menu e só dava "copiar tudo"). A SUA mensagem segue com o menu de segurar (copiar/editar). (2) A linha de botões da bolha (antes Recomeçar-voz + Alto-falante) ganhou **Copiar tudo** (`Icons.copy_rounded`), **Regerar** (`Icons.autorenew_rounded`, só na última resposta, ícone DISTINTO do replay) e **Salvar nos Estudos** (`Icons.menu_book_outlined`), via helper `_acaoBolha` (vira `Wrap` p/ não estourar). `_regenerar`/`_copiar`/`_salvarNoEstudos` reusados do antigo menu (que agora só atende a bolha do usuário). |
 | **Fix: criar caixinha com busca ativa não aparecia (V0.1.186)** | O usuário pesquisava na lupa, tocava "+" e "nada acontecia" — a caixinha nova (vazia) era filtrada pelo termo e só surgia ao fechar a lupa. Fix em `projeto_screen._adicionar`: ao criar, se há busca ativa, limpa a busca (`_buscando=false` + `_ctrlBusca.clear()`) dentro do mesmo `setState` → a nova caixinha aparece e recebe foco. |
@@ -1869,7 +1950,7 @@ A cada publicação de APK:
 | **Notificação: som/tela bloqueada/conteúdo/atraso (V0.1.57)** | Canal novo `lembretes_v2` (max+som — o Android congela o canal antigo), `BigTextStyle` (mostra o texto), `visibility.public` (tela bloqueada), arredonda o disparo ao minuto (fim do "~1 min atrasado") e `SCHEDULE_EXACT_ALARM` (Android 12/Doze). Entrega com app morto pode depender do OEM (bateria) |
 | **Teclado "minimizar 2×" (V0.1.57)** | A correção de maiúscula reabria o teclado num campo ainda focado ao esconder; agora só corrige com o teclado à vista + cancela o debounce ao fechar |
 | **NUNCA mandar desinstalar p/ atualizar (incidente 2026-08-22)** | Sugeri desinstalar antes da V0.1.57 (p/ recriar o canal de notificação). A reinstalação restaurou um **auto-backup ANTIGO do Android** e o usuário perdeu o conteúdo recente. Update in-place preserva tudo; canal novo/permissões aplicam in-place. **Sempre instalar por cima.** |
-| **Restaurar de texto colado (V0.1.58)** | Resposta ao incidente: recuperar projetos a partir do texto do "Copiar backup" (o único backup que o usuário tinha). `projetosDeBackupColado` + `RestaurarTextoScreen`. Lição maior: o app precisa de backup MENOS escondido (ver §14) |
+| **Restaurar de texto colado (V0.1.58)** | Resposta ao incidente: recuperar projetos a partir do texto do "Copiar backup" (o único backup que o usuário tinha). `projetosDeBackupColado` + `RestaurarTextoScreen`. Lição maior: o app precisa de backup MENOS escondido (ver §8.8) |
 | **"Copiar backup" lossless + erro real do login (V0.1.59)** | Pedido do usuário: copiar deve preservar caixinhas/comentários/links → bloco JSON completo anexado (`marcadorBackupJson`). E `_entrarGoogle` passou a mostrar o ERRO REAL (antes engolia como "Firebase não configurado"). **Diagnóstico:** o SHA-1 do keystore de release BATE com o registrado no `google-services.json` → a falha do login Google é server-side (provedor Google no Console / consent), não assinatura |
 | **Restaurar separa caixinhas por linha em branco (V0.1.60)** | Pedido do usuário ("organizado por pasta e caixinha separadas"). O texto antigo do "Copiar backup" não delimita caixinhas → `caixinhas()` divide cada aba nos espaços em branco. |
 | **Login Google NATIVO (V0.1.61)** | O `signInWithProvider` (fluxo web Generic IDP) dava "Failed to generate/retrieve public encryption key" mesmo com SHA-1 **e** SHA-256 registrados. Trocado para `google_sign_in` (`signInWithCredential`), que usa o SHA-1 nativo e não passa pelo fluxo web problemático |
@@ -1885,9 +1966,8 @@ A cada publicação de APK:
 | **Dia da semana por extenso (V0.1.88)** | O usuário viu no aparelho que as 3 infos não cabem lado a lado e pediu para NÃO abreviar: `quandoComDiaSemana` passou a devolver "Terça-feira" (etc.), quebrando para a 2ª linha quando preciso. Só mudou o rótulo do resumo do tempo montado. |
 | **Minimizada com barra oculta + botões no fim (V0.1.89)** | Pedido do usuário: o "•••" agora ESCONDE a barra de ferramentas e o fim da 3ª linha ganha os botões **copiar** (`copy_all_outlined`) e **"•••"** (expandir), no lugar das reticências. O texto é medido/cortado numa fronteira de palavra (`_textoPrevia`) para os botões caberem sem "…"; busca ativa segue expandindo. Botões compactos `_BotaoPrevia`; barra extraída para `_barraFerramentas` e renderizada só quando expandida. Teste novo em `minimizar_test.dart`. |
 
----
+### 8.8 Sugestões futuras (backlog de ideias)
 
-## 14. Sugestões futuras (backlog de ideias)
 
 > Ideias levantadas e ainda NÃO implementadas (nenhuma aprovada até agora).
 > Ordem = da mais sinérgica com o que já existe para a menos.
