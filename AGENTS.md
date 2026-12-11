@@ -210,7 +210,7 @@ A cada publicação de APK:
 - **GitHub Releases (distribuição):** o CI publica na release fixa `v0.1.0` (sobrescreve a cada build) os assets `taskix-v<versão>.apk` (versionado, à prova de cache) e `app-release.apk` (nome fixo). Link ao usuário = o versionado (§4).
 - **Muse (proxy FastAPI)** em `/opt/taskix-chat/` (serviço systemd `taskix-chat`, porta 8092; `conhecimento/` e `app.py`): fora desta pasta e em produção — roteiro e travas na skill `muse-servidor` e no `MUSE.md`. A chave do gateway de IA (`oc_sk_…`) vive **só** no `.env` do servidor e **nunca** aparece em repositório, relatório ou resposta; o app não carrega segredo de IA (auth = login Firebase do usuário).
 - **Firebase (nuvem):** **100% MANUAL por botão** (Configurações) desde a V0.1.24 — **NÃO re-introduzir sync automático** (causa histórica de perda de texto; detalhe no §8.6).
-- **Espelho no Claude:** Projeto privado "Muse" (fonte gerada em `/root/muse-claude/`, transporte pelo Drive do usuário) — fluxo no `MUSE.md` §7.
+- **Espelho no Claude:** aposentado em 2026-12-09 a pedido do dono (a pasta `/root/muse-claude/` foi apagada). Não há cópia para atualizar; o assistente pessoal dele no Claude Code tem contexto próprio e separado (`MUSE.md` §7).
 - **Assinatura:** keystore de upload fixa (secrets `KEYSTORE_BASE64`/`KEYSTORE_PASSWORD`); permite atualizar por cima sem desinstalar.
 
 ## 7. Estado atual (conferido em 2026-12-02)

@@ -24,7 +24,7 @@ Fonte da verdade: `MUSE.md` (§1 arquitetura, §4 pronúncia, §7 conhecimento, 
 1. Escolher o arquivo certo em `/opt/taskix-chat/conhecimento/`: `perfil.md` (comida/equipamento), `pessoal.md` (rotina/pessoal), `projetos.md` (estado dos apps, curado, sem segredos), `calis_*.md`, `livros.md`, `cread.md`.
 2. Cópia de segurança do arquivo (`cp x.md x.md.bak.AAAAMMDD`), depois **acrescentar uma linha com data** `[AAAA-MM-DD] …` — **nunca apagar o histórico**.
 3. Sem reinício. Testar com uma pergunta coberta pela mudança (pelo app, com o usuário).
-4. Se o assunto também vive no **espelho do Claude** (Projeto "Muse"): a FONTE é o Taskix; regenerar o espelho em `/root/muse-claude/`, o usuário revisa e sobe ao Drive com o MESMO nome (`MUSE.md` §7). Nunca editar só no Claude.
+4. Não há espelho para atualizar: o do Claude chat foi aposentado em 2026-12-09 (`MUSE.md` §7). O assistente pessoal do dono no Claude Code tem contexto próprio e separado: não copie nada para lá.
 
 ## 3. Prompt, modos ou modelo
 - Persona/modos/`_ACAO`/`MODELOS_OK` ficam em `app.py` (e `ChatPreset`/`ChatModelo` em `lib/chat/chat_models.dart` no app). Cópia → editar → `ast.parse` → reiniciar → `/health` → pergunta de teste.
