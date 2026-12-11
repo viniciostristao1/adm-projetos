@@ -1,6 +1,6 @@
 ---
 name: muse-servidor
-description: Roteiro seguro para mudar a Muse (assistente de chat do Taskix) no servidor /opt/taskix-chat — pronúncia da fala (os DOIS dicionários: PRONUNCIA_FALA no app.py e _normalizarFala no chat_screen.dart), conhecimento (conhecimento/*.md com data), prompt/modos, modelo e o espelho no Claude — com cópia de segurança, reinício do serviço taskix-chat e teste de /health. Usar quando o usuário pedir para corrigir a pronúncia de uma palavra, acrescentar informação pessoal/projeto à Muse, mudar modo, prompt ou modelo da Muse. Só age com o "pode executar" do usuário a cada vez. Não usar para publicar o APK (skill publicar-taskix) nem para mudar a chave do gateway (só o dono, via setkey).
+description: Muda a Muse (chat do Taskix) no servidor /opt/taskix-chat: pronúncia (nos dois dicionários, servidor e app), conhecimento, prompt, modos ou modelo, com backup, reinício e teste de /health. Usar quando o dono pedir uma dessas mudanças. Só com o "pode executar" do dono, a cada vez. Não usar para publicar o APK (publicar-taskix) nem para trocar a chave do gateway.
 ---
 
 # Muse no servidor — Taskix
@@ -18,7 +18,7 @@ Fonte da verdade: `MUSE.md` (§1 arquitetura, §4 pronúncia, §7 conhecimento, 
 1. Reescrever a palavra **como ela deve SOAR**, com acento na sílaba tônica (ex.: `bike`→`báik`, `halter`→`altér`); só afeta a fala, não a escrita na tela. Combinar com o usuário e testar de ouvido (é iterativo).
 2. **Servidor:** cópia `cp /opt/taskix-chat/app.py /opt/taskix-chat/app.py.bak.$(date +%Y%m%d-%H%M%S)`; acrescentar a entrada em `PRONUNCIA_FALA` (dicionário em `app.py`); `python3 -c "import ast;ast.parse(open('/opt/taskix-chat/app.py').read())"`; `systemctl restart taskix-chat`; `systemctl is-active taskix-chat` e `curl -s localhost:8092/health` (esperado `"ok":true`).
 3. **App:** a MESMA entrada no `const mapa` de `_normalizarFala` em `lib/chat/chat_screen.dart` (dentro deste repositório) → vira versão pela skill `publicar-taskix` (a voz on-device só muda depois do APK novo).
-4. Manter os dois **em sincronia**; registrar a palavra no `AGENTS.md` §8.6 (entrada de versão) e, se fizer sentido, em `MUSE.md` §4.
+4. Manter os dois **em sincronia**; registrar a palavra na entrada da versão, no `CHANGELOG.md`, e, se fizer sentido, em `MUSE.md` §4.
 
 ## 2. Conhecimento (o que a Muse "sabe")
 1. Escolher o arquivo certo em `/opt/taskix-chat/conhecimento/`: `perfil.md` (comida/equipamento), `pessoal.md` (rotina/pessoal), `projetos.md` (estado dos apps, curado, sem segredos), `calis_*.md`, `livros.md`, `cread.md`.

@@ -2,7 +2,7 @@
 
 > **Muse Spark** é a assistente de chat de IA do app **Taskix** (este repo, `adm-projetos`).
 > Este documento é o **ponto de partida** para qualquer IA/agente que vá mexer na Muse.
-> Leia também o `AGENTS.md` (changelog detalhado versão a versão).
+> Leia também o `AGENTS.md` (regras do projeto); a história versão a versão está no `CHANGELOG.md`.
 >
 > **Regra de ouro:** mudar a Muse quase sempre envolve **DOIS lados**. Veja onde cada
 > coisa vive antes de editar — alterar só um lado deixa a voz/pronúncia inconsistente.

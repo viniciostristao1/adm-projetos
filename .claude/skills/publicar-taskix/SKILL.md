@@ -1,6 +1,6 @@
 ---
 name: publicar-taskix
-description: Publica uma versão nova do Taskix (/root/adm-projetos) — checagens locais (analyze + testes incl. backup_test), versão nos TRÊS lugares com o mesmo N (pubspec, lib/versao.dart gerado, entrada "- **V0.1.N" no AGENTS §8.6), commit + push imediatos, CI verde, conferência do asset taskix-v0.1.N.apk na release v0.1.0 e entrega do link versionado + número da versão. Usar ao terminar uma mudança aprovada no app ("publica", "manda o APK", "solta a versão") ou quando o fluxo do AGENTS §4 chegar na entrega. Não usar para mudança só de documentação/skills (commit + push, sem versão) nem para mexer na Muse no servidor (skill muse-servidor) nem para compilar Android local (só CI).
+description: Publica uma versão nova do Taskix: checagens, versão igual nos três lugares, push, CI, conferência do APK na release e entrega do link com o número da versão. Usar ao terminar uma mudança aprovada no app ("publica", "manda o APK") ou quando o fluxo do AGENTS §4 chegar na entrega. Não usar para mudança só de documentação ou skills, para a Muse no servidor (muse-servidor) nem para build Android local.
 ---
 
 # Publicar versão — Taskix
@@ -16,13 +16,13 @@ Fonte da verdade: `AGENTS.md` §1 (REGRA DE OURO), §3, §4 e §5, `test/versao_
 
 ## Passos
 1. **Pré-voo:** `cd /root/adm-projetos && git pull && git status -sb`. Arquivo de outra sessão no status: não incluir. Última versão: `grep '^version:' pubspec.yaml` e `gh release view v0.1.0 --json name --jq .name`.
-2. **Verificar** (`free -h` antes; **um por vez**), na raiz: `/root/flutter/bin/flutter analyze` (sem erro/warning; hoje 14 infos antigos) e `/root/flutter/bin/flutter test -j 1` (verde).
+2. **Verificar** (`free -h` antes; **um por vez**), na raiz: `/root/flutter/bin/flutter analyze` (sem erro/warning novo; hoje 12 infos e 2 warnings antigos, AGENTS §7) e `/root/flutter/bin/flutter test -j 1` (verde).
 3. **Versão nos 3 lugares, mesmo N:**
    1. `pubspec.yaml` → `version: 0.1.N+N` (os dois números sobem juntos);
    2. `dart tool/gerar_versao.dart` (regenera `lib/versao.dart`, que é GERADO — não editar à mão);
-   3. entrada `- **V0.1.N — <resumo>:** …` no `AGENTS.md` §8.6, **no topo** da lista em ordem decrescente (subseção "Chat com IA", logo acima da entrada mais nova).
+   3. entrada `- **V0.1.N — <resumo>:** …` **no topo** do `CHANGELOG.md` (a mais nova primeiro).
    Rodar `flutter test test/versao_test.dart -j 1`.
-4. **§7 do AGENTS:** versão, nº de testes, o que mudou. Se a estrutura mudou, §8.
+4. **§7 do AGENTS:** versão, nº de testes, o que mudou. Se a estrutura mudou, §8. Se foi correção pedida pelo usuário, entrada no `APRENDIZADOS.md` (AGENTS §5).
 5. **Commit + push imediatos** (nunca deixar a versão só local): `git add <só o que é seu> && git commit -m "V0.1.N: <resumo>" && git push` (com a linha de atribuição do Claude).
 6. **CI:** `gh run list --workflow=build-apk.yml -L 1` → `gh run watch <id> --exit-status` (~13 min). Falhou → `gh run view <id> --log-failed`, corrigir, nova versão. Parado em `in_progress` sem log por muito tempo → cancelar e `gh workflow run build-apk.yml`.
 
@@ -40,5 +40,5 @@ Se a mudança é visível ao usuário e o `projetos.md` da Muse precisa saber, u
 
 ## Nunca
 - Subir pubspec sem a entrada do changelog (ou o contrário) ou editar `lib/versao.dart` à mão; mandar link sem conferir o asset.
-- Re-introduzir sync automático da nuvem; reatribuir `_projetos` em vez de mutar no lugar (AGENTS §8.6); remover o `_debounce` de 2 s.
+- Re-introduzir sync automático da nuvem; reatribuir `_projetos` em vez de mutar no lugar (AGENTS §8.5); remover o `_debounce` de 2 s.
 - Commitar `android/key.properties`/`*.jks`/`google-services.json`; usar `http` package (usar `dart:io` `HttpClient`).

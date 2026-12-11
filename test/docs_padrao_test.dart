@@ -14,6 +14,7 @@ const vivos = [
   'README.md',
   'MUSE.md',
   'PROTOCOLO_VPS.md',
+  'APRENDIZADOS.md',
 ];
 
 String ler(String rel) => File(rel).readAsStringSync();

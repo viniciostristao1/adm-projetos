@@ -24,6 +24,7 @@ processo alheio (trader, outros apps, outras sessões).
   Acompanhe por `tail`; se a sessão cair, o processo costuma sobreviver — mas o `systemd-oomd` pode matar o processo junto.
 - **NUNCA `flutter build apk`/`appbundle` local** (memória/tempo) — APK e AAB saem **só pelo CI** (`AGENTS.md` §1 e §4).
 - Se qualquer passo falhar por memória (OOM, `dart` morto): **pare tudo e relate antes de tentar de novo**.
+- Depois de cada comando pesado, confira com o `ps` do §1 que nada ficou rodando. Em alerta de memória: `free -m` e os maiores consumidores (`ps aux --sort=-rss | head`), e relate antes de encerrar qualquer coisa (regra do §1).
 
 ## 3. No fim da sessão
 Nada de `flutter`/`dart` rodando, `git status` sem alterações suas pendentes, nenhum segredo no diff.

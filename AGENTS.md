@@ -1,19 +1,24 @@
 # Taskix (adm-projetos) — AGENTS.md (guia único e referência canônica)
 
 > Documento de referência para IA e desenvolvedores. **Toda alteração no app deve manter este arquivo atualizado.**
-> É o **único arquivo de entrada** do projeto (não existe `INICIO.md`; o papel dele é do §0 e do §8). Reorganizado em 2026-12-02 na numeração fixa §0–§8 **só movendo texto**;
-> a tabela "§ antigo → § novo" está no §0. O app aparece como **"Taskix"**; a pasta/repo/pacote seguem `adm-projetos`/`adm_projetos`.
+> É o **único arquivo de entrada** do projeto (não existe `INICIO.md`; o papel dele é do §0 e do §8). Numeração fixa §0–§8; textos antigos usam outra, e a tabela de equivalência está no topo do [`CHANGELOG.md`](CHANGELOG.md).
+> O app aparece como **"Taskix"**; a pasta/repo/pacote seguem `adm-projetos`/`adm_projetos`.
 
 ## 0. Ordem de leitura, papéis dos documentos e skills
 
 1. **Este `AGENTS.md` inteiro** (§0 a §8) — principalmente a **REGRA DE OURO** do §1.
-2. [`MUSE.md`](MUSE.md) — se for mexer na Muse (chat, voz, pronúncia, conhecimento): mudar a Muse quase sempre envolve **dois lados** (app + proxy na VPS).
-3. [`PROTOCOLO_VPS.md`](PROTOCOLO_VPS.md) — como rodar `analyze`/testes sem derrubar a VPS compartilhada.
-4. O código da área (`lib/…`; mapa no §8.2).
+2. O topo do [`APRENDIZADOS.md`](APRENDIZADOS.md) (as ~5 entradas mais novas): erros e correções recentes, para não repetir.
+3. [`MUSE.md`](MUSE.md) — se for mexer na Muse (chat, voz, pronúncia, conhecimento): mudar a Muse quase sempre envolve **dois lados** (app + proxy na VPS).
+4. [`PROTOCOLO_VPS.md`](PROTOCOLO_VPS.md) — como rodar `analyze`/testes sem derrubar a VPS compartilhada.
+5. O código da área (`lib/…`; mapa no §8.2). Antes de mexer numa área, procure no [`CHANGELOG.md`](CHANGELOG.md) as entradas dela (pelo nome do arquivo, da tela ou da função): várias correções e comportamentos estão descritos só lá.
 
 | Documento | Papel |
 |---|---|
-| `AGENTS.md` | regras, fluxo, estado atual (§7), mapa do projeto e **changelog por versão** (§8.6) |
+| `AGENTS.md` | regras, fluxo, estado atual (§7) e mapa do projeto (§8): o que vale hoje |
+| `CHANGELOG.md` | uma entrada por versão, a mais nova no topo; o `test/versao_test.dart` confere a mais nova com o `pubspec` |
+| `APRENDIZADOS.md` | diário: cada correção pedida pelo usuário ou erro novo, com causa, o que foi feito e como foi validado (§5) |
+| `docs/decisoes.md` | decisões já tomadas, com o motivo; antes de reabrir uma, leia a linha dela |
+| `IMPOSSIVEL.md` (criar no primeiro caso) | o que se tentou e não deu, com o motivo; ler antes de propor algo novo |
 | `CLAUDE.md` | lembrete curto carregado pelo Claude Code; aponta para cá |
 | `README.md` | vitrine curta (o que é + link do APK) |
 | `MUSE.md` | guia da Muse: arquitetura app×proxy, voz, pronúncia (2 lugares), conhecimento, modos, modelo |
@@ -24,25 +29,10 @@
 
 | Skill | Por que existe | Quando usar | Como operar | Fonte da verdade |
 |---|---|---|---|---|
-| [`publicar-taskix`](.claude/skills/publicar-taskix/SKILL.md) | a versão vive em 3 lugares (`pubspec`, `lib/versao.dart` gerado e a entrada `- **V0.1.N` do changelog) e já houve dessincronia (V0.1.163); o link certo é o do APK versionado | ao terminar uma mudança aprovada no app ("publica", "manda o APK", "solta a versão") | checagens, bump nos 3 lugares, push, CI, conferir o asset, entregar o link | §4, §1 (REGRA DE OURO), `test/versao_test.dart`, `.github/workflows/build-apk.yml` |
+| [`publicar-taskix`](.claude/skills/publicar-taskix/SKILL.md) | a versão vive em 3 lugares (`pubspec`, `lib/versao.dart` gerado e a entrada `- **V0.1.N` do `CHANGELOG.md`) e já houve dessincronia (V0.1.163); o link certo é o do APK versionado | ao terminar uma mudança aprovada no app ("publica", "manda o APK", "solta a versão") | checagens, bump nos 3 lugares, push, CI, conferir o asset, entregar o link | §4, §1 (REGRA DE OURO), `test/versao_test.dart`, `.github/workflows/build-apk.yml` |
 | [`muse-servidor`](.claude/skills/muse-servidor/SKILL.md) | a Muse mora em dois lados (app e `/opt/taskix-chat`, **fora desta pasta**); pronúncia vive em 2 dicionários e o serviço precisa reiniciar | corrigir pronúncia, mudar conhecimento (`conhecimento/*.md`), prompt/modo ou modelo da Muse no servidor | roteiro com cópia de segurança, os dois lados, `systemctl restart taskix-chat`, `/health`; **só com o "pode executar" do usuário, a cada vez** | `MUSE.md` §4, §7, §8 e §9 |
 
-### Equivalência da numeração antiga (até 2026-12-02)
-
-| Antes (até 2026-12-02) | Agora |
-|---|---|
-| REGRA DE OURO (sem número) e §11 Restrições e cuidados | §1 |
-| §9 Padrões de código | §2 |
-| §8 Comandos úteis e §10 Testes | §3 |
-| §7 CI/CD e §12 Fluxo de release | §4 |
-| §1 Visão geral · §2 Estrutura · §3 Modelos · §4 Temas · §5 Fluxo de telas | §8.1 a §8.5 |
-| §6 Comportamentos específicos (e o changelog `- **V0.1.N`) | §8.6 |
-| §13 Histórico de decisões · §14 Sugestões futuras | §8.7 · §8.8 |
-
-As entradas do changelog escritas antes de 2026-12-02 citam a **numeração antiga** (ex.: "§12", "§6"); use esta tabela. `MUSE.md §N` é a numeração do `MUSE.md`, que não mudou.
-
-
-## 1. Regras de ouro (NÃO violar)
+## 1. Regras de ouro
 
 ### ⚠️ REGRA DE OURO — NUNCA APAGAR O CONTEÚDO DO USUÁRIO
 
@@ -50,7 +40,7 @@ As entradas do changelog escritas antes de 2026-12-02 citam a **numeração anti
 > **Ao criar QUALQUER nova versão (V0.1.x), a IA deve garantir que o update
 > não apague nem sobrescreva o conteúdo que o usuário escreveu no app.**
 
-Checklist OBRIGATÓRIO antes de publicar uma versão nova:
+Checklist antes de publicar uma versão nova:
 
 1. **Não mexer nos dados sem proteção** — qualquer mudança em
    `Storage`/`models`/fluxo de leitura/escrita deve manter (ou reforçar) a
@@ -89,16 +79,10 @@ Checklist OBRIGATÓRIO antes de publicar uma versão nova:
 - **NÃO usar `http` package** — usar `dart:io` `HttpClient` para requisições (app Android-only, não precisa de compatibilidade web).
 - **Não remover `_debounce` de 2s** — necessário para ditado por voz.
 - **Não usar `const` com acesso a campo de instância** (ex: `const FloatingActionButtonThemeData(backgroundColor: AppCores.azul.fab)` — dá erro de compilação).
-- **Sempre rodar `flutter analyze` antes de commitar** — sem issues.
-- **Sempre rodar `flutter test`** — 161 testes devem passar.
+- **Antes de commitar:** `flutter analyze` sem erro nem warning novo e `flutter test -j 1` verde (comandos no §3, contagem no §7).
 - **Nunca commitar `android/key.properties` ou `*.jks`** — já no `.gitignore`.
 - **Assinatura do APK é fixa** — permite atualizar o app sem desinstalar.
-- **VPS com pouca RAM — trabalho leve (incidente 2026-10-12: swap 100%, PSI alto após
-  `flutter test` + venv de teste):** ~4 GB de RAM, sem build local de APK (o CI faz).
-  1 comando pesado por vez; `pip install` de teste só em venv descartável em `/tmp`;
-  após comandos pesados, conferir resíduos (`ps`); em alerta de pressão, ver `free -m` +
-  maiores consumidores e só matar sessão ociosa **confirmada** (identificar a própria
-  sessão pela cadeia de PPID antes; nunca matar às cegas).
+- **VPS fraca (~4 GB, dividida com o robô do trading e outros apps):** sem build local de APK (o CI faz); para `analyze`, testes e processos, siga o [`PROTOCOLO_VPS.md`](PROTOCOLO_VPS.md).
 
 - **Projeto isolado:** só `/root/adm-projetos/`. NUNCA tocar em `/root/trading*` nem nos outros apps (`/root/calistenia_app`, `/root/carlog_app`, `/root/lista_app`, `/root/xadrez_mate`, `/root/orcamento-web`, `/root/livros_app`, `/root/nestwallet`). Mexer na Muse no servidor (`/opt/taskix-chat`) só pela skill `muse-servidor`, com o "pode executar" do usuário.
 - **Repositório PÚBLICO:** nada de segredo, dado pessoal ou texto de projeto/nota do usuário em commit, documento ou teste novo (use dado fictício). `android/app/google-services.json` e `*.jks` ficam fora do git.
@@ -121,23 +105,12 @@ Checklist OBRIGATÓRIO antes de publicar uma versão nova:
 - Após retorno, chamar `_salvar()` + `setState()` se necessário.
 
 #### Dependências
-- **path_provider:** `^2.1.6` — acesso ao diretório de documentos
-- **shared_preferences:** `^2.5.5` — preferências do usuário
-- **pdf:** `^3.11.3` + **printing:** `^5.14.2` — gerar/compartilhar PDF do projeto
-- **share_plus:** `^12.0.1` — compartilhar arquivo de backup
-- **file_picker:** `^10.3.3` — escolher arquivo de backup para importar
-- **image_picker:** `^1.1.2` — escolher imagem da galeria (OCR)
-- **google_mlkit_text_recognition:** `^0.14.0` — OCR local (ML Kit)
-- **firebase_core / firebase_auth / cloud_firestore** — nuvem manual (§8.6)
-- **flutter_local_notifications:** `^19.0.0` + **timezone:** `^0.10.0` —
-  lembretes com notificação local (item 5, V0.1.54). Exigem core library
-  desugaring no `app/build.gradle.kts` (`desugar_jdk_libs:2.1.4`).
-- **crypto:** `^3.0.6` — SHA-256 salgado da senha de projeto (V0.1.93; só hash,
-  NÃO criptografa conteúdo). Ver `seguranca.dart`.
-- **quick_actions:** `^1.1.0` — App Shortcut "Nova nota" (segurar o ícone do
-  app). Configurado no `_ProjetosScreenState` (V0.1.93).
-- **flutter_launcher_icons:** `^0.14.4` — gerar ícones do app (dev only)
-- Não há pacote `http` — requisições HTTP usam `dart:io` `HttpClient` diretamente.
+A lista e as versões estão no `pubspec.yaml`. O que não se deduz dele:
+- Sem o pacote `http`: requisições usam `dart:io` `HttpClient` (o app é só Android).
+- `flutter_local_notifications` + `timezone` (lembretes) exigem core library desugaring no `app/build.gradle.kts` (`desugar_jdk_libs`).
+- `crypto` só faz o hash salgado (SHA-256) da senha de projeto; não criptografa conteúdo (`seguranca.dart`).
+- `firebase_core`, `firebase_auth` e `cloud_firestore` são a nuvem manual por botão (§8.6).
+- `google_mlkit_text_recognition` faz o OCR local; `quick_actions`, o atalho "Nova nota" ao segurar o ícone (`_ProjetosScreenState`).
 
 ## 3. Verificação local (comandos exatos)
 
@@ -145,178 +118,29 @@ Antes: `free -h` (veja [`PROTOCOLO_VPS.md`](PROTOCOLO_VPS.md)). **Um comando pes
 
 ```bash
 cd /root/adm-projetos
-/root/flutter/bin/flutter analyze          # esperado: nenhum erro/warning (14 infos antigos em 2026-12-02)
+/root/flutter/bin/flutter analyze          # esperado: nada novo (14 avisos antigos em 2026-12-11: 12 infos e 2 warnings em lib/, ver §7)
 /root/flutter/bin/flutter test -j 1        # esperado: "All tests passed!" (195 em 2026-12-02: 187 + 8 do guarda de documentação)
 ```
 
-**Guardas de documentação/versão:** `test/versao_test.dart` (`versao.dart` = `pubspec` = entrada mais nova `- **V0.1.N` do changelog no AGENTS) e `test/docs_padrao_test.dart` (numeração §0–§8, citações `AGENTS §N`, links, `CLAUDE.md` ≤ 15 linhas, skills ligadas no AGENTS).
+**Guardas de documentação/versão:** `test/versao_test.dart` (`versao.dart` = `pubspec` = entrada mais nova `- **V0.1.N` do `CHANGELOG.md`) e `test/docs_padrao_test.dart` (numeração §0–§8, citações `AGENTS §N`, links, `CLAUDE.md` ≤ 15 linhas, skills ligadas no AGENTS).
 ⚠️ **O CI NÃO roda `analyze` nem `test`** (o workflow só faz `pub get`, gera `lib/versao.dart` e compila): quem garante é a VPS, antes do push.
 
 ### Comandos úteis
 
-
 ```bash
-# Análise estática
-flutter analyze
+# Commit + push: só os seus arquivos (a identidade do git já está configurada)
+cd /root/adm-projetos && git add <caminhos> && git commit -m "<mensagem>" && git push
 
-# Testes (contagem real: §7)
-flutter test
+# Acompanhar o build do APK (~13 min) e ver o motivo de uma falha
+gh run list --workflow=build-apk.yml -L 1
+gh run watch <id> --exit-status
+gh run view <id> --log-failed
 
-# Build local (não usado — build é feito no GitHub Actions)
-flutter build apk --release
-
-# Commit + push (usar este padrão)
-cd /root/adm-projetos && git add -A && \
-  git -c user.name="Vinícios Tristao" -c user.email="viniciostristao@gmail.com" \
-  commit -m "<mensagem>" && git push
-
-# Acompanhar build
-gh run list --repo viniciostristao1/adm-projetos --limit 1 --json status,conclusion
-
-# ⚠️ REGRA OBRIGATÓRIA: SEMPRE avisar o usuário quando o build do APK
-# terminar (sucesso ou falha). Após um push, aguardar ~13 min (ou usar
-# `gh run watch <id> --exit-status`) e informar o resultado — ex.: "APK
-# publicado: V0.1.32". Se o build ficar parado (in_progress sem logs por
-# muito tempo), cancelar e re-disparar com `gh workflow run`.
-
-# Baixar APK da release
+# Baixar o APK da release
 gh release download v0.1.0 --repo viniciostristao1/adm-projetos --clobber
 ```
 
-### Testes por arquivo (lista histórica; a contagem real está acima e no §7)
-
-
-#### `test/widget_test.dart` (8 testes)
-- Serialização de `Nota`
-- Serialização de `Projeto` com tarefas
-- Projeto com listas vazias
-- Migração de dados antigos (`notas` → `tarefas`)
-- Serialização de `NotaLink` (até 3 links com título)
-- Migração de `link` antigo → `links[0]` (título vindo do comentário-eco)
-- Comentário manual sem link é mantido; `centralizada` serializa
-
-#### `test/numeracao_test.dart` (11 testes)
-- `proximoNumeroLista`: vazio, sequência existente, sem números
-- `LinhasNumeradas`: Enter cria número, sem alteração sem newline, backspace não re-insere, Enter sem número não numera, sequência 1→2→3
-- `maiusculaAposItem`: maiúscula após prefixo, já maiúsculo, sem prefixo
-
-#### `test/salvamento_test.dart` (3 testes)
-- Texto digitado sobrevive à saída imediata da tela (sem esperar timers)
-- Texto em composição do IME sobrevive à saída imediata
-- Dispose derrama o texto do controlador para o modelo (`_guardarTudo`)
-
-#### `test/todo_test.dart` (5 testes)
-- `LinhasNumeradas`: Enter continua `☐` depois de linha `☐` e de linha já marcada `☑` (regressão V0.1.24: só `☐` criava), e dado antigo sem VS15 ganha `☐\uFE0E `
-- `Nota.fromJson` normaliza quadradinhos antigos sem VS15 (regressão: carregava como emoji)
-- Toque no quadradinho de dado antigo (sem VS15) grava `☑\uFE0E` (não vira emoji)
-
-#### `test/undo_link_test.dart` (7 testes)
-- Desfazer restaura a palavra digitada e apagada (composição realista do IME)
-- Desfazer restaura a rajada inteira de apagamentos
-- Diálogo de links abre sem exceção (regressão da tela branca)
-- Digitar URL e Salvar no diálogo não crasham
-- Centralizar com seleção centraliza a LINHA (espaços calculados) e desfazer reverte
-- Centralizar sem seleção mostra aviso e não altera nada
-- Busca destaca o termo no texto da caixinha (via `BuscaController`; a caixinha
-  some da lista quando o termo não ocorre)
-
-#### `test/melhorias_test.dart` (4 testes — V0.1.42 / V0.1.54)
-- to-do criado numa 2ª linha VAZIA nasce na 2ª linha (regressão do bug #2 —
-  `_linhaDoCursor` sem o recuo)
-- lupa global acha palavra dentro de Ideias e, ao tocar, abre a `ProjetoScreen`
-  na aba certa mostrando a caixinha
-- lupa global também acha projeto por nome (seção "PROJETOS")
-- **(V0.1.63)** esconder o teclado solta o foco IMEDIATAMENTE; e durante
-  composição IME (meio de uma palavra) um "altura 0" passageiro NÃO solta o foco
-
-#### `test/desfazer_test.dart` (7 testes)
-- `HistoricoTexto` (undo multi-nível): digitar uma rajada cria UM ponto de
-  desfazer; rajada de apagamento empilha uma vez; apagar/digitar/apagar cria
-  movimentos separados (troca de sentido); PAUSA entre digitações cria níveis
-  separados; `empilhar`/`suprimir` para ações da barra; limpar tudo é
-  desfazível; `comecar` zera o histórico
-
-#### `test/fonte_test.dart` (1 teste)
-- O subset embutido (Noto Sans Symbols 2) carrega e renderiza ☐/☑/☒ com glifo real (métrica diferente da fonte de teste — garante que o fallback consulta a fonte e não cai no tofu/emoji)
-
-#### `test/tema_test.dart` (7 testes)
-- `Modo` tem exatamente os 5 temas (Azul, Escuro, Dark Game, Bege, Claude Code)
-- Nomes antigos (claro/bege/begeNeum) não existem mais
-- Os 5 temas constroem as superfícies (Caixa3D, BotaoNeum, Fundo, TextField) sem erro
-
-#### `test/lembrete_dia_semana_test.dart` (4 testes — V0.1.87/88)
-- `quandoComDiaSemana`: exemplo do usuário ("22/09 • 09:00 • Terça-feira"), zero
-  à esquerda em dia/mês/hora, os 7 dias por extenso (Segunda a Domingo),
-  meia-noite e 23:59
-
-#### `test/minimizar_test.dart` (9 testes — V0.1.86/89)
-- Serialização de `Nota.minimizada`: round-trip preserva; JSON antigo sem o
-  campo vira `false`; `toJson` omite quando false
-- Widget real (`ProjetoScreen`): botão `•••` minimiza (campo some, prévia com
-  `maxLines: 3` + `ellipsis`, estado salvo no modelo) e expande de novo
-- **(V0.1.89)** minimizada OCULTA a barra de ferramentas e mostra os botões
-  copiar + `•••` no fim do texto; copiar continua copiando o texto INTEIRO
-  (mock do clipboard) e o `•••` da prévia expande (barra e campo voltam)
-- **(V0.1.89)** a prévia corta as 3 primeiras linhas INTEIRAS sem "…" (o
-  corte numa quebra "dura" de linha não come a 3ª linha)
-- Minimizada mantém os títulos dos links visíveis e esconde o comentário
-- Com busca ativa a caixinha minimizada aparece expandida (estado salvo intacto)
-
-#### `test/senha_test.dart` (8 testes — V0.1.93)
-- `hashSenha`/`gerarSalt`: determinístico (mesmo salt+senha → mesmo hash),
-  senha errada não confere, salts diferentes → hashes diferentes, nunca guarda
-  a senha em texto puro (SHA-256 hex de 64 chars), salt aleatório.
-- Serialização do `Projeto` com senha: round-trip preserva `senhaHash`/
-  `senhaSalt` E o conteúdo (REGRA DE OURO — backup/restore não perde nada; a
-  senha ainda confere depois); sem senha os campos são omitidos (`temSenha`
-  false); JSON antigo sem os campos carrega como sem senha.
-
-#### `test/reorder_secoes_prioridade_test.dart` (8 testes — V0.1.94)
-- Reorder com QUATRO seções por prioridade (FOCO / EM ANDAMENTO / PRÓXIMOS /
-  OUTROS) contra o `ReorderableListView` real, foco=amarelo, próximos=verde.
-  `secaoDe`: FOCO vence (cor foco + andamento = FOCO; andamento > próximos);
-  `montarLinhas` na ordem certa; mover dentro de FOCO/EM ANDAMENTO; FOCO não
-  vaza p/ baixo; PRÓXIMOS (seção do meio, limitada dos dois lados) não vaza p/
-  cima (EM ANDAMENTO) nem p/ baixo (OUTROS); sem FOCO/EM ANDAMENTO, PRÓXIMOS é
-  a 1ª seção. Réplica fiel de `_secaoDoProjeto` + `_linhasComSecoes` +
-  `_reordenarComSecoes`.
-
-#### `test/backup_test.dart` (11 testes — V0.1.43/44/45)
-- `salvar` guarda a versão anterior no `.bak`
-- `carregar` restaura do `.bak` quando o principal está corrompido
-- `carregar` restaura do `.bak` quando o principal sumiu
-- Esvaziamento explícito (último projeto excluído → `liberarEsvaziamento`) persiste
-- Gravação VAZIA é bloqueada quando o arquivo tem conteúdo (guarda anti-esvaziamento)
-- Mudança de versão preserva snapshot do arquivo anterior (`adm_projetos.json.v<versao>`)
-- `carregar` restaura de snapshot de versão anterior
-- JSON truncado no meio é REPARADO (recupera os projetos gravados antes do corte)
-- Um projeto inválido não derruba os demais (carregamento tolerante)
-- Principal ilegível é preservado em `.corrompido` (1ª cópia, nunca sobrescrita)
-
-#### `test/versao_test.dart` (2 testes — V0.1.163)
-- `versao.dart == version do pubspec` (trava o dessync; manda rodar o gerador)
-- `versao.dart` avisa que é gerado
-
-#### `test/voz_config_test.dart` (3 testes — V0.1.163)
-- Defaults (1.04×, dii) sem nada salvo
-- Roundtrip + faixas/vozes inválidas caem no seguro
-- `Conversa.falaDevagar`: default false, JSON antigo sem a chave compatível
-
-#### `test/chat_actions_test.dart` (11 testes — V0.1.163)
-- Parse (válidos, case-insensitive, desconhecido/quebrado ignorados), limpeza
-- Execução com fakes (sucesso, passado rejeitado, default Estudos, parcial não
-  executa, máx. 2, gigante/vazio ignorados, falha vira aviso)
-
-#### `test/voltar_pastas_test.dart` (2 testes — V0.1.170)
-- Projeto com `modoPastasInicial`: entrar na pasta, 1º voltar do sistema volta
-  À GRADE (rota preservada), 2º voltar sai para a lista
-- Sem `modoPastasInicial`: voltar sai direto (comportamento antigo intacto)
-
-#### `test/barra_test.dart` (1 teste — V0.1.227)
-- `HomeShell` em 390px: sem overflow (exceção = falha), barra ≤ 56px de altura,
-  todo `InkWell` da barra com ≥ 48px de altura e a Muse com área ≥ 48x48.
-  (Com CHAT ligado o `pumpAndSettle` nunca acaba por causa da Muse que respira
-  em loop — usa frames fixos; cobre os dois modos.)
+Depois de um push que gera APK, acompanhe o CI e avise o usuário do resultado, com sucesso ou falha. Build parado em `in_progress` sem log por muito tempo: cancele e rode `gh workflow run build-apk.yml`.
 
 ## 4. Versão, release e CI
 
@@ -352,33 +176,30 @@ A cada publicação de APK:
    1. **Bumpar** o `version:` do `pubspec.yaml` (`0.1.163+163` → `0.1.164+164`).
    2. **Regenerar** `lib/versao.dart` com `dart tool/gerar_versao.dart` (o CI
       também gera a cada build).
-   3. **Adicionar** a entrada do changelog em §8.6, no formato EXATO
-      `- **V0.1.N — <resumo>:** …` (o `N` tem de ser o mesmo do pubspec).
-   ⚠️ **`test/versao_test.dart` ENFORCE os três:** `versao.dart`↔`pubspec` **e**
-   `pubspec`↔**entrada mais nova** `- **V0.1.N` do AGENTS.md. Se você bumpar o
-   pubspec e esquecer o changelog (ou vice-versa), o `flutter test` do CI
-   **falha** — então nenhuma IA se perde no número (foi o furo da V0.1.163: commits
-   em V0.1.163 com pubspec parado em 0.1.162; o teste antigo só via versao.dart↔pubspec e passava).
+   3. **Adicionar** a entrada no topo do [`CHANGELOG.md`](CHANGELOG.md) (a mais nova
+      primeiro), no formato `- **V0.1.N — <resumo>:** …`, com o mesmo `N` do pubspec.
+   O `test/versao_test.dart` confere os três (`versao.dart` = `pubspec` = entrada mais
+   nova do `CHANGELOG.md`). Ele roda no `flutter test` local, que é obrigatório antes
+   do push, porque o CI não roda testes (já houve dessincronia na V0.1.163).
 2. A versão aparece no topo da tela principal (ao lado de "ADM-projetos") —
    o usuário confirma que está rodando o APK certo.
 3. **Informar o número da versão na resposta do chat** (ex.: "Versão publicada: **V0.1.23**").
-4. **SEMPRE mandar o LINK DIRETO do APK na resposta do chat** (pedido do
-   usuário — não esquecer ao terminar qualquer tarefa que gera build). O CI
-   sobe DOIS assets na release fixa `v0.1.0`: `app-release.apk` (nome fixo) e
-   `taskix-v0.1.<N>.apk` (versionado). Mandar o **versionado**:
+4. **Mande o link direto do APK versionado na resposta** (pedido do usuário, ao
+   terminar qualquer tarefa que gera build). O CI sobe dois assets na release fixa
+   `v0.1.0`: `app-release.apk` (nome fixo) e `taskix-v0.1.<N>.apk` (versionado).
+   Mande o **versionado**:
    `https://github.com/viniciostristao1/adm-projetos/releases/download/v0.1.0/taskix-v0.1.<N>.apk`
-   Só enviar depois que `gh run list --workflow=build-apk.yml` mostrar
+   Só envie depois que `gh run list --workflow=build-apk.yml` mostrar
    `completed success` e o asset existir (`gh release view v0.1.0 --json assets`).
-5. **SEMPRE fazer commit e push imediatamente após bump de versão** — nunca
-    deixar a versão só local. Padrão: `git add -A && git -c user.name="Vinícios Tristao" -c user.email="viniciostristao@gmail.com" commit -m "V0.1.<N>: <resumo>" && git push` e só então enviar o link do passo 4. ⚠️ Esquecer o push = o APK nunca é gerado e o usuário fica sem link (falha da V0.1.76).
-
-> ⚠️ **Correção (2026-12-02):** o workflow atual do CI **não roda `flutter test` nem `analyze`** — onde o texto acima diz que o teste "falha o CI", leia: falha no `flutter test` **local** (que é obrigatório antes do push, §3). **Novas entradas do changelog** (`- **V0.1.N — …`) entram **no topo** da lista em ordem decrescente do §8.6 (subseção "Chat com IA", logo acima da entrada mais nova).
+5. **Faça commit e push logo depois do bump:** `git add <caminhos> && git commit -m "V0.1.<N>: <resumo>" && git push`,
+   e só então envie o link do passo 4. Sem push, o CI não gera o APK e o usuário fica sem link (aconteceu na V0.1.76).
 
 ## 5. Definição de pronto
 
-- [ ] `flutter analyze` sem erro/warning e `flutter test -j 1` verde (inclui `backup_test.dart` — a REGRA DE OURO do §1 — e `versao_test.dart`).
+- [ ] `flutter analyze` sem erro/warning novo (os antigos estão no §7) e `flutter test -j 1` verde (inclui `backup_test.dart` — a REGRA DE OURO do §1 — e `versao_test.dart`).
 - [ ] Conteúdo do usuário protegido: nenhuma mudança em `Storage`/`models`/leitura-escrita sem manter a cadeia de proteção (snapshot por versão, `.bak`, guarda anti-esvaziamento).
-- [ ] Versão nos **três** lugares com o mesmo N (`pubspec`, `lib/versao.dart` gerado, entrada `- **V0.1.N` no §8.6) e commit + push **imediatos**.
+- [ ] Versão nos **três** lugares com o mesmo N (`pubspec`, `lib/versao.dart` gerado, entrada `- **V0.1.N` no topo do `CHANGELOG.md`) e commit + push **imediatos**.
+- [ ] Pedido do usuário para desfazer ou corrigir algo, ou erro novo: entrada no topo do [`APRENDIZADOS.md`](APRENDIZADOS.md) (causa, o que foi feito, como foi validado). Se for a 2ª ou 3ª entrada na mesma área em pouco tempo, falta teste ali: avise o usuário e crie o teste antes de seguir.
 - [ ] CI `completed success` e o asset `taskix-v0.1.N.apk` existe na release `v0.1.0`; **link versionado + número da versão enviados ao usuário**.
 - [ ] Nenhum segredo/dado pessoal no diff; nada fora de `/root/adm-projetos/` (Muse no servidor = skill `muse-servidor`).
 - [ ] **Atualizar o §7 deste arquivo** (versão, nº de testes, pendências) e o §8 se a estrutura mudou.
@@ -396,9 +217,10 @@ A cada publicação de APK:
 
 - **Versão:** `pubspec.yaml` `0.1.238+238` = `lib/versao.dart` (`V0.1.238`) = Release *Latest* "Taskix v0.1.238" (tag fixa `v0.1.0`; assets `taskix-v0.1.232…238.apk` e `app-release.apk`). O link versionado `…/releases/download/v0.1.0/taskix-v0.1.238.apk` responde HTTP 200. Último CI: sucesso. Repositório **PÚBLICO**, `main` sincronizado, árvore limpa.
 - **Layout:** a V0.1.238 **reverteu** o redesign da V0.1.237 (pílulas + dock + barra única + tema Nordic Azul, reprovado pelo usuário) e voltou exatamente ao layout da V0.1.236. Redesenho grande = preview + OK do usuário antes de publicar.
-- **Verificação:** `flutter analyze` → 14 infos antigos, **nenhum erro/warning**; `flutter test -j 1` → **195 testes, todos verdes** (187 + 8 do guarda `docs_padrao_test`; o texto antigo dizia 161/185). **O CI não roda `analyze` nem `test`** (o texto antigo dizia que o `flutter test` falha o CI — não é verdade no workflow atual).
+- **Verificação:** `flutter analyze` → 14 avisos antigos, conferidos em 2026-12-11: 12 infos e 2 warnings (`lib/main.dart:100`, `_temaBase` não usado; `lib/projetos_screen.dart:919`, `!` sem efeito). Em 2026-12-02 o texto dizia "14 infos, nenhum warning". Não corrigidos: mexer em `lib/` gera versão nova; `flutter test -j 1` → **195 testes, todos verdes** (187 + 8 do guarda `docs_padrao_test`; o texto antigo dizia 161/185). **O CI não roda `analyze` nem `test`** (o texto antigo dizia que o `flutter test` falha o CI — não é verdade no workflow atual).
 - **Muse (servidor):** serviço `taskix-chat` ativo e `/health` responde `ok` com modelo `gpt-5.6-luna`. O `MUSE.md` §8 ainda diz "Padrão = `deepseek-v4.1-flash`" — **possivelmente desatualizado**; não conferi o `.env` (por regra, a chave e o `.env` não são lidos/mostrados). Conferir com o usuário antes de corrigir o `MUSE.md`.
-- **Numeração antiga:** `lib/editor.dart:59` (comentário) ainda diz "ver AGENTS.md §6" — hoje o §6 é "Canal externo"; o assunto está no §8.6. **Não corrigido** por ser código; a tabela de equivalência está no §0.
+- **Numeração antiga:** `lib/editor.dart:59` (comentário) ainda diz "ver AGENTS.md §6" — hoje o §6 é "Canal externo"; o assunto está no §8.6. **Não corrigido** por ser código; a tabela de equivalência está no topo do `CHANGELOG.md`.
+- **Documentação (2026-12-10, sem versão nova):** pela auditoria de prompt, o changelog saiu do §8.6 para o `CHANGELOG.md` e as decisões do §8.7 para `docs/decisoes.md`; a lista histórica de testes do §3 foi apagada; criado o `APRENDIZADOS.md`; o `test/versao_test.dart` passou a ler o `CHANGELOG.md`. O AGENTS caiu de 203 KB para cerca de 88 KB.
 - **Arquivos soltos na raiz:** 4 prints (`Screenshot_…`) e 4 imagens `file_…png` ficam versionados; não mexi.
 - **Não conferi:** o conteúdo de `/opt/taskix-chat/conhecimento/` e `app.py` (fora desta pasta); `.env` do servidor; estado da nuvem Firebase.
 - **Fase:** uso real pelo usuário, que pede correções pontuais; a nuvem é manual por botão.
@@ -812,7 +634,9 @@ ordem salva de quem já usava o app. Ordem PADRÃO (esquerda→direita, após o 
 14. `cleaning_services` (limpar)
 15. `delete_outline` (excluir, vermelho)
 
-### 8.6 Comportamentos específicos (inclui o changelog `- **V0.1.N` — o `test/versao_test.dart` lê estas entradas)
+### 8.6 Comportamentos específicos
+
+O que vale hoje; a história versão a versão está no [`CHANGELOG.md`](CHANGELOG.md).
 
 
 #### Lista numerada
@@ -1390,107 +1214,6 @@ um `FloatingActionButton.small` à esquerda do "+"; migrado para a caixinha em V
   (`Clipboard` + snackbar; `Text`, não `SelectableText`). O "pensando…" tem **contador
   segundos.décimos** (`Timer` 100ms). Memória da conversa: o proxy envia as mensagens recentes
   que cabem em `HISTORY_CHARS` (~24k chars).
-- **V0.1.100:** o Muse **reabre a ÚLTIMA conversa** usada (`ChatStore.marcarUltima/ultimaId`,
-  chave `taskix_muse_ultima_v1`; salva no `dispose`). O **título do topo = nome da conversa**
-  (fonte 14, até 2 linhas). **Segurar uma conversa no histórico = renomear.** Atalho do **Muse
-  dentro do projeto**: botão à esquerda do "ver como pastas" em `projeto_screen.dart` (gated por
-  `ChatConfig.habilitado`).
-- **V0.1.101:** conhecimento do Muse reorganizado na VPS em `/opt/taskix-chat/conhecimento/`
-  (`projetos.md` → modo Projetos; `pessoal.md` → modo Geral; `INSTRUCOES.md` = guia p/ outra IA/
-  usuário editar via Termius, com DATAS `[AAAA-MM-DD]`). O proxy injeta a **data de hoje** (pt-BR).
-  **Pendente (usuário aprovou incluir tudo):** `conhecimento/treino-principios.md` p/ o modo Coach
-  (doutrina: julgar por 6–10 sem, dose mínima, reavaliação sono→nutri→hormônios→variáveis,
-  parar a RIR 2–3, frequência distribuída, pliometria SÓ com trava de articulação — joelho do
-  usuário em observação —, imaginação mental só como curiosidade). Proxy deve injetar no Coach
-  com a regra "prefira ao achismo" + nunca debater dia/data (ver âncora `hoje` V0.1.186).
-  App: **anexo (clip)** no campo de texto (colar texto ou arquivo via `file_picker`; vai junto da
-  mensagem); lista **invertida** (`reverse:true`) — sempre abre na mensagem mais recente; **renomear
-  reflete no título na hora**.
-- **V0.1.102 — modelo + TTS + resumo:** ⚠️ **`muse-spark` saiu do ar** (gateway devolve 400
-  `ModelProtocolUnsupported`); o Muse agora usa **DeepSeek**. Seletor de **modelo** por conversa
-  (menu ⋮): **Rápido** = `deepseek-v4-flash-vision-exp` (padrão, com visão) · **Caprichado** =
-  `deepseek-v4.1-flash` (+ elaborado, + lento). `.env`: `OPENCODE_GO_MODEL`/`OPENCODE_FALLBACK`/
-  `MAX_TOKENS=3500`; proxy aceita `model` (allowlist `MODELOS_OK`). Trocar de modelo no meio da
-  conversa funciona (o histórico é reenviado, o novo modelo lê tudo). **Botão de ÁUDIO** (TTS
-  `flutter_tts`, pt-BR) no canto da bolha da IA. **Resumo da conversa** (menu ⋮ → preset `resumo`
-  no proxy) p/ colar em outra IA. Banner do Coach encurtado p/ "Modo Coach Calis Timer".
-- **V0.1.103 — imagem (visão) + voz + contexto IA:** clip → **Anexar imagem** (`image_picker`,
-  base64); o app manda `imagem_b64`, o proxy embute na última msg (formato vision OpenAI-compat)
-  e **força o modelo com visão** (`deepseek-v4-flash-vision-exp`). **TTS escolhe voz FEMININA
-  pt-BR já instalada** (não baixa; pitch 1.08). Novo arquivo de conhecimento
-  `conhecimento/contexto_ia.md` (mundo da IA 2024→hoje, curado/editado — a IA NÃO navega na web)
-  injetado no modo **Geral** (junto do `pessoal.md`).
-- **V0.1.104 — contexto IA no Projetos:** `contexto_ia.md` também injetado no modo **Projetos**.
-  Endpoint do gateway = **OpenCode Zen Go** (`opencode.ai/zen/go/...`); DeepSeek flash = faixa
-  barata/grátis (por isso o usage mostra ~0).
-  ⚠️ **YouTube REMOVIDO na V0.1.108** (app + proxy `/youtube` + `youtube.py` + cookies + yt-dlp/
-  deno): o YouTube bloqueia o IP da VPS ("Sign in to confirm you're not a bot") mesmo com cookies
-  válidos — só funcionaria com proxy residencial. **Não reintroduzir** sem um proxy. Fluxo do
-  usuário agora: ele cola no Muse o resumo que o Gemini faz do vídeo e debate.
-- **V0.1.105:** App Shortcut (segurar o ícone) ganhou **"Muse (última conversa)"** além de "Nova
-  nota" (`QuickActions` em `projetos_screen.dart`, gated por `ChatConfig.habilitado`). Conhecimento
-  do Muse ampliado em `conhecimento/contexto_ia.md` (famílias de modelos Claude/GPT/Gemini +
-  sistemas agênticos, curado/datado).
-- **V0.1.106:** **Busca dentro da conversa** (lupa na AppBar): grifa as ocorrências e pula até
-  elas (`scroll_to_index` + `AutoScrollTag`; ▲/▼ e contador i/N). (Servidor) `MAX_TOKENS=8000`
-  (respostas longas, ex.: resumir 10 livros, não cortam mais). Contexto de entrada é grande:
-  testado o modelo lendo ~100k chars e achando uma palavra no fim — arquivos de conhecimento
-  (KB) são triviais.
-- **V0.1.108 — voz neural pt-BR:** o botão de áudio tenta primeiro a **voz neural feminina
-  pt-BR** (`pt-BR-FranciscaNeural`, Microsoft Edge, sem chave e sem custo) via novo endpoint
-  do proxy **  `POST /taskix/tts`** (`app.py`, teto 3000 chars/pedido; `requirements.txt` ganhou
-  `edge-tts` + `gTTS`). Cascata no servidor: **Piper local primeiro** (neural pt-BR
-  `pt_BR-faber-medium`, offline em `/opt/taskix-chat/vozes/`, ~2–3 s p/ frase curta —
-  sempre a mesma voz, sem depender de IP); Edge depois; Tradutor em pedaços de ~90 chars;
-  se tudo falhar, 502 e o app usa o TTS local sem erro visível. (Edge dá 403 no IP da VPS
-  desde 2026-10-12; Kokoro-82M foi avaliado e descartado: 15 s p/ 6 s de áudio em 1 vCPU.) App: `ChatService.audioNeural` busca o MP3 e toca com `audioplayers`
-  (ampulheta ⌛ enquanto gera, ~2–5 s); qualquer falha cai em silêncio para o TTS local
-   (`flutter_tts`, que continua como fallback). Caddy não mudou (`/taskix/*` já cobre a rota).
-- **V0.1.109 — persona Muse Spark:** a assistente agora tem nome (**Muse Spark**), gênero
-  **feminino** (fala de si no feminino), é **especialista em neurociência e escritora** e tem tom
-  **amigável/elogioso/motivador com crítica honesta** (elogio + contraponto, fecha positivo e na
-  maioria das vezes com pergunta propositiva). Servidor: bloco `_PERSONA` em `app.py` via `_IDENT`
-  (vale nos 3 modos; `INSTRUCOES.md` documenta que personalidade mora no código). App: textos
-  visíveis ("Muse (assistente)", atalho, hints) viraram "Muse Spark" no feminino. Voz neural já era
-  feminina (FranciscaNeural/Piper faber) — combina.
-- **V0.1.111 — scroll mostra o "pensando":** ao enviar, a tela descia só até a msg enviada e o
-  "pensando… Ns" ficava escondido embaixo (parecia travado). Causa: o "pensando" é um item EXTRA
-  (`itemCount = n+1`) sem `AutoScrollTag`, e o `_rolarFim` mirava `n-1`. Fix: tag `pensando` no
-  índice n + `_rolarFim` mira `n` enquanto `_enviando` (volta a `n-1` ao abrir e ao chegar a resposta).
-- **V0.1.112 — abre direto + resposta começa do início:** abrir o chat animava o scroll pela
-  conversa toda (250ms do topo ao fim). `_rolarFim` ganhou flags: `instantaneo` (1ms — o pacote
-  proíbe duração zero) e `inicioResposta` (`begin` em vez de `end`). Abrir = instantâneo na 1ª
-  linha da última resposta (com msg sua por último, mostra o fim); resposta nova = animado até a
-  1ª linha dela. Envio (pensando) e busca (meio) inalterados.
-- **V0.1.113 — seletor de TAMANHO da resposta:** novo `enum ChatTamanho {longo, curto}`
-  (`chat_models.dart`), guardado POR conversa (como `modelo`/`preset`; JSON compat: ausente =
-  `longo`), escolhido no menu **⋮** (divisor abaixo dos modelos, check no ativo). O app manda
-  `tamanho` no `/chat`; o proxy, no modo **curto**, acrescenta `_CURTO` ao system — pede ~METADE
-  do tamanho, SEM cortar (obriga concluir o raciocínio e terminar as frases) e mantendo o tom
-  motivador/propositivo. **`MAX_TOKENS` (12000) NÃO muda:** é só teto — a brevidade vem do
-  prompt, então a resposta encolhe mas nunca trunca. Padrão = **longo** (comportamento atual
-  preservado). `curto` não vale p/ o preset `resumo` (tem alvo próprio). Teste em `chat_test.dart`.
-- **V0.1.114 — horário + banner modo/tamanho:** (1) **Noção de horário:** o proxy manda
-  data+HORA de Brasília + período (`_hoje` → "terça-feira, 13 de outubro de 2026, 08:35 da manhã")
-  com ordem explícita de usar para saudações e "ontem à noite/hoje/amanhã" (nunca boa-noite de
-  manhã); o app manda `hora` (ms) por mensagem e o proxy prefixa `[dd/MM HH:mm]` no histórico —
-  custo de ~15 chars/msg, sem lentidão. Compat: sem `hora` = sem prefixo. (2) **Timestamp na tela:**
-  `_rotuloHora()` embaixo da bolha (hoje `HH:mm`, ontem `ontem HH:mm`, senão `dd/MM HH:mm`;
-  fora do Copiar). (3) **Banner sempre:** `Modo Calis • Longo` / `Modo Projetos • Curto` /
-  `Modo Geral • Curto` (preset+tamanho atuais, atualiza ao trocar); `ChatPreset.coach` encurtou
-  o rótulo `Coach Calis`→`Calis`; histórico mostra   `preset · tamanho · data`.
-- **V0.1.115 — chat não perde mais mensagens ao sair/voltar:** causa era dois
-  `salvar` concorrentes (leitura-modificação-gravação): o mais lento sobrescrevia o
-  mais novo — ex.: salvar da resposta chegava antes do salvar da pergunta. Fix:
-  `ChatStore` com fila FIFO (`_fila`; `salvar`/`remover` encadeiam) + snapshot via
-  JSON na hora da chamada (o corte de 120 msgs vale só na cópia, sem mutar a tela).
-  Tela passa a esperar (`await`) os saves no envio, troca de modo/modelo/tamanho e
-  histórico; o `dispose` (que não pode esperar) vira só reforço. Teste de regressão
-  em `chat_test.dart` ("saves concorrentes não perdem mensagens").
-- **V0.1.116 — até 3 imagens por mensagem:** o clip passa a usar `pickMultiImage` (lista
-  `_imagensB64`, máx. 3; chip por imagem com X individual; aviso ao estourar). O app manda
-  `imagens_b64` (lista) e o proxy embute as 3 como `image_url` + força o modelo de visão.
-  Compat: o proxy ainda aceita o `imagem_b64` único do APK antigo. Servidor reiniciado junto.
 - **Busca na internet SOB DEMANDA (servidor, sem APK novo):** novo `busca_web.py` no proxy
   (Tavily; chave `TAVILY_API_KEY` no `.env` do serviço — plano grátis 1.000 buscas/mês). Só
   pesquisa quando o usuário PEDE na mensagem ("pesquise na internet…", "veja no site…",
@@ -1506,374 +1229,6 @@ um `FloatingActionButton.small` à esquerda do "+"; migrado para a caixinha em V
   `ReadWritePaths` no systemd). Bloco curto (~1,5k chars) manda encaixar só se couber no
   assunto, senão citar de passagem. Custo: 1 busca Tavily/dia + bloco em 1 resposta/dia;
   sem chave/falha/fora da janela = desligada sozinha. Testes em `tests_novidade.py`.
-- **V0.1.117 — atalho "Muse Spark" curto:** o App Shortcut ao segurar o ícone perdeu o
-  sufixo "(última conversa)" — agora é só "Muse Spark" ("Nova nota" intacto; o destino
-  continua abrindo na última conversa).
-- **V0.1.122 — voz feminina dii + modo áudio + leitura por frase:** (1) **Voz:** o `/tts` do
-  proxy passou do **faber (masculino)** para a **dii** (FEMININA pt-BR, comunidade
-  `csukuangfj/vits-piper-pt_BR-dii-high`, em `/opt/taskix-chat/vozes/`), com **`length_scale 1.10`**
-  no `.onnx.json` (~10% mais lenta, sem robotizar); faber vira **reserva** (`PIPER_VOZ_FALLBACK`).
-  Edge segue bloqueado (403) e Kokoro foi descartada (RTF>1 em 1 vCPU). (2) **Modo áudio
-  (`_modoAudio`):** SEGURAR o botão enviar alterna — o ícone vira 🎤 e a resposta da Muse **toca
-  sozinha** (semi-conversação: você dita no Gboard, ela responde em texto+voz). (3) **Leitura por
-  FRASE (streaming):** `_falar` quebra a resposta em frases (`_dividirFrases`, corta após .!? +
-  espaço), toca a 1ª assim que chega e **prefetcha** a próxima durante a reprodução (início ~1–1,5 s;
-  Piper ~5× mais rápido que o tempo real = sem buraco). Cancelamento via `_falaToken`; fallback
-  `flutter_tts` por frase se a neural falhar. ⚠️ A voz NÃO fica residente (subprocess por chamada =
-  zero RAM parada; modelo de ajuste só em teste, removido depois).
-- **V0.1.123-125 — afinação da voz dii:** +velocidade (`length_scale` 1.10→1.02), carimbo de
-  data/hora NÃO vaza mais (servidor `_sem_carimbo` + app `_semCarimbo`, some da escrita e da fala),
-  pausa de ponto curta (`--sentence_silence 0.05` ≈ vírgula), parágrafos colados na fala (`\n+`→espaço),
-  e a leitura voltou a ser **1 clipe** (prosódia natural, sem emendas). Dicionário de **pronúncia**
-  (`PRONUNCIA_FALA` no proxy; ex.: bike→"báik") — só afeta a fala, não a escrita.
-- **V0.1.126 — STREAMING (fala enquanto escreve) + modo áudio por frase:** novo endpoint
-  **`/chat_stream`** (SSE) no proxy: `_montar_contexto` (prompt COMPARTILHADO com `/chat`) +
-  `_call_gateway_stream` (gateway com `stream:true`) emite FRASES conforme gera; o app
-  (`ChatService.enviarStream`/`MuseEvent`) consome no serviço (sobrevive ao voltar) e salva via
-  `anexarIa` ao terminar. A tela mostra a resposta AO VIVO (`_bolhaStream`) e, no modo áudio, fala
-  **por PARÁGRAFO** (V0.1.127: `MuseEvent.fimParagrafo`; `/chat_stream` marca `p` quando há linha em
-  branco — `_cortar_frase` com lookahead). Falar por parágrafo (não por frase) dá entonação de
-  PERGUNTA correta + sem vão interno; só pausa (natural) ENTRE parágrafos. Começa após o 1º parágrafo.
-- **V0.1.128 — início + sem vão:** a 1ª FRASE sai imediatamente (`_primeiroChunkVoz`, início ~1s em vez
-  de esperar o 1º parágrafo fechar; costuma ser saudação) e `_bombearFila` faz PREFETCH do áudio do
-  próximo parágrafo enquanto toca o atual (acaba o vão entre parágrafos). ⚠️ Limite físico: em resposta
-  curta/rápida o texto termina antes de a voz conseguir sair (síntese leva ~1s); overlap real só em
-  respostas longas. Reduzir mais = manter o Piper residente (não feito: custa RAM na VPS).
-- **V0.1.129 — fila de voz PRODUTOR-CONSUMIDOR (mata os vãos):** o bug era a fila sintetizar o
-  próximo trecho só DEPOIS que o atual acabava de tocar → vão de ~2-3s entre frases/parágrafos, e o
-  replay sintetizava a mensagem INTEIRA antes de tocar (~10s em resposta longa). Agora dois workers:
-  `_vozSintese` (sintetiza um trecho por vez, ADIANTADO) + `_vozPlay` (toca em ordem). Como o Piper é
-  5× realtime, o próximo fica pronto antes de o atual acabar = sem vão. **Replay (`_falar`) agora toca
-  por PARÁGRAFO** (começa após o 1º, não a msg toda). Pronúncia: +delay→"delei".
-- **V0.1.130 — vão de linha curta + auto-enviar por voz:** (1) trecho de voz só é falado quando o
-  parágrafo fecha E tem ≥80 chars — uma 1ª linha/título curto JUNTA com o próximo numa fala só (antes
-  "secava" e dava vão grande antes do 2º parágrafo); removido o `_primeiroChunkVoz`. (2) **Auto-enviar
-  no modo áudio** (`_aoDigitarVoz` + `_autoSendTimer`): ao ditar pelo teclado de voz (Dictate/Whisper/
-  Gboard), quando o texto para de mudar por ~1,5s (soltou o mic), ENVIA sozinho → semi-conversa
-  hands-free (dita→envia→responde falando). App não recebe o evento do mic do teclado; por isso é
-  por PAUSA. Só no modo áudio; fora dele, envio normal no botão.
-- **V0.1.131 — VOZ ON-DEVICE (sherpa-onnx, offline):** a síntese sai da VPS de 1 vCPU (gargalo dos
-  ~7s) e vai pro PRÓPRIO CELULAR. `lib/chat/tts_ondevice.dart` (`TtsOnDevice`): baixa 1x o modelo
-  dii (`vits-piper-pt_BR-dii-high.tar.bz2`, ~67 MB, do release tts-models do sherpa-onnx), extrai
-  (`archive`: BZip2+Tar → `extractArchiveToDisk`) p/ `<docs>/tts_dii/`, carrega `OfflineTts` (vits,
-  lengthScale 1.02). `sintetizar()` → WAV (Float32→PCM16). A fila de voz tenta on-device primeiro
-  (`_sintetizarTrecho`); se não pronto/falhar, cai no `/tts` da VPS (reserva). Normalização de
-  pronúncia replicada no cliente (`_normalizarFala`: NxM→"N de M", bike→báik, delay→delei, rep→…)
-  porque on-device não passa pelo servidor. `preparar()` ao ligar o modo áudio / tocar o alto-falante
-  (download em 2º plano; até ficar pronta usa o servidor). **Build:** deps `sherpa_onnx`+`archive`;
-  `abiFilters = arm64-v8a, armeabi-v7a` no build.gradle.kts (sem x86 p/ não inflar o APK). ⚠️ Síntese
-  no isolate principal (jank leve ~0,5-1s/parágrafo; corre adiantada à fala). Modelo NÃO embutido (baixado).
-- **V0.1.132 — ajustes + 📘 DOC MESTRE `MUSE.md`:** (1) velocidade da fala −2% (length_scale 1.02→
-  **1.04**, nos DOIS lados: `vozes/pt_BR-dii-high.onnx.json` no proxy + `_lengthScale` em
-  `tts_ondevice.dart`); (2) **auto-enviar** por voz mais rápido (1500→**600 ms**); (3) sono **sexta e
-  sábado** mais tarde (sinal ≥21:30, enfático ≥22:00; seg-qui inalterado; `_nivel_sono` no `app.py`);
-  (4) perfil: +2 halteres de 2 kg (`conhecimento/perfil.md`); (5) pronúncia **halter→"altér"**,
-  **halteres→"altéres"** (nos dois lados); (6) **nome sem pausa de vírgula** ("boa noite, Vinícios" →
-  fala "boa noite Vinícios"; regex nos dois lados). (7) **Criado `MUSE.md`** (raiz do repo): guia
-  COMPLETO p/ qualquer IA/agente — voz/repo/download, onde mudar VELOCIDADE e PRONÚNCIA (sempre 2
-  lugares), sílaba tônica, Dictate+auto-enviar, memória/conhecimento/modos, checklist de contribuição.
-  **➜ Ao mexer na Muse, comece pelo `MUSE.md`.**
-- **V0.1.133/134 — pronúncias + botão de GRAVAÇÃO no app:** arrego→"arrêgo", kg→"quilos",
-  despedidas naturais, auto-enviar 0,4s. **V0.1.134:** botão 🎤 push-to-talk na barra de entrada
-  (`speech_to_text`, voz nativa do Android/Google = instantânea; `_micStart`/`_micStop`; segura-fala-
-  solta-envia). Mantém o botão de enviar manual. Perm. RECORD_AUDIO + queries RecognitionService.
-- **V0.1.135 — BOTÃO ÚNICO (toque=enviar / segurar=voz):** mic e enviar viraram um só. Toque curto
-  envia o texto digitado (resposta em texto); SEGURAR grava por voz e, ao soltar, envia + resposta
-  FALANDO (voz→voz). Auto-play passa a seguir o método de entrada (sem modo-áudio-toggle nem
-  auto-enviar-por-pausa, removidos). Ver MUSE.md §6.
-- **V0.1.136 — pronúncias app/foram:** `app`→"ép", `apps`→"éps", `foram`→"fôram" nos DOIS lados
-  (`PRONUNCIA_FALA` no proxy + `_normalizarFala` no app). `\b` protege `WhatsApp`.
-- **V0.1.137 — voz longa não envia sozinha:** gravação TRAVADA (segurar inicia, soltar NÃO para).
-  Causa: a caixa crescia e o FAB deslocava de baixo do dedo → `onLongPressEnd/Cancel` → envio
-  parcial. Fix: `Row(end)` ancora o botão embaixo + `End/Cancel` viram no-op; concluir é TOQUE
-  no enviar, X cancela mantendo o texto p/ editar. Remove `_micSegurando`.
-- **V0.1.138 — segurar voltando a abrir o mic:** regressão da V0.1.137 — o `tooltip:` posto no FAB
-  (`Parar de ouvir/Enviar`) faz o `Tooltip` consumir o long-press e o `onLongPressStart` do
-  `GestureDetector` nunca disparava (a própria V0.1.137 avisava "sem tooltip"). Fix: SEM tooltip
-  no FAB + `behavior: translucent` + ícone volta a `mic` gravando / `send` parado.
-- **V0.1.139 — gravar de 1ª + teclado não cobre:** (1) Some o snack "voz offline pronta" (vira
-  pré-aquecimento silencioso em `initState` p/ STT+TTS); `_micStart` dá feedback imediato
-  (vermelho na hora, antes do `initialize`) — 1º segurar já grava, sem 2º clique. (2) Teclado/
-  caixa crescendo escondia o fim: `didChangeMetrics` + foco + `onTap/onChanged` chamam
-  `_rolarFim` (ditado usa `instantaneo`), última mensagem fica acima do teclado/caixa.
-- **V0.1.140 — caixa acompanha o ditado:** o TextField 1→5 linhas ganhava scroll interno mas a
-  atualização programática (`_ctrl.text = ...`) não descia sozinha — após 5 linhas o texto novo
-  ficava escondido embaixo. Fix: `ScrollController` próprio (`_caixaScroll`) + `_rolarCaixaFim`
-  (jump ao fim) a cada parcial do ditado, no `onChanged` e no `onTap`.
-- **V0.1.141 — X limpar + atalho Muse sem fantasma:** (1) X dentro da caixa (`suffixIcon`,
-  `ValueListenableBuilder`) limpa texto+anexo+imagens; se gravando, para sem enviar e mantém
-  o foco. (2) Segurar o ícone → Muse: mostrava a lista de projetos por 1-2s com fantasma do
-  chat (cold start + push). Fix: `_museAberto` vira loading (`setState` imediato + body troca
-  p/ `CircularProgressIndicator`) até o `ChatScreen` empilhar.
-- **V0.1.142 — ditado longo não corta:** o recognizer parava sozinho em pausa (~3s) ou teto
-  de sessão e o texto truncava no meio da frase (`cancelOnError:true` + sem restart +
-  sobrescrevia `_ctrl.text`). Fix: ditado CONTÍNUO — `listenFor:120s` + `pauseFor:8s` (em
-  `SpeechListenOptions`) + `cancelOnError:false`; `_aoStatusStt` recomeca sozinho acumulando
-  em `_textoBase`; `_paradaManual` distingue sistema (recomeça) de usuário (enviar/X/limpar).
-- **V0.1.143 — transcrito não volta após envio:** o `stop()` entrega um onResult final DEPOIS
-  de limpar/enviar e ele repovoava a caixa vazia (aparecia no meio da resposta da Muse).
-  Fix: `_sessaoVoz` — cada segurar gera id novo, cada parada invalida; onResult/status com
-  id velho são descartados (o final dentro da janela de 350ms ainda vale).
-- **V0.1.144 — Muse abre sem flash:** pré-aquece o histórico (`ChatStore.aquecer()` no start
-  do app) + cache em memória de `listar()` validado pelo string do disco (só leitura; gravadores
-  seguem lendo o disco) — a 1ª abertura não pisca ~1s no loading.
-- **V0.1.145 — acessos com desenho 05 da galeria:** caixinhas RECENTES/ASSISTENTE/ESTUDOS
-  viram fundo escuro fixo (`#0C0C0D`) + desenho traçado na cor de acento do tema (`app.fab`,
-  então cada tema pinta com a sua cor). `_GlifoAcesso`/`_GlifoPainter` (`CustomPainter`,
-  mesma geometria 96x96 dos SVGs): relógio, robô com tiara de telemarketing, livro aberto.
-  Sem dependência nova. Medida anti-overflow: glifo 24/28 + padding 6/8 (altura fixa 58/68).
-- **V0.1.146 — voz on-device em isolate + relatório de erros:** síntese sherpa sai da
-  thread da UI (fim do ANR/travamento ao ouvir) + `Diagnostico` (buffer local, menu ⋮ →
-  "Relatório de erros": enviar/compartilhar/limpar) + aquecimento mais cedo do Muse.
-- **V0.1.147 — falante pausa/retoma + sem crash:** o botão do alto-falante na resposta
-  agora PAUSA de verdade e RETOMA do mesmo ponto (player.pause/resume; trecho de fallback
-  do TTS é re-falado). Segurar o botão PARA de vez. Causa do "Taskix parou": `speak`/`play`/
-  `pause`/`resume`/`stop` sem try/catch (race no Android = exceção não-tratada) + toques
-  duplos concorrentes — tudo blindado (`_trocandoVoz`, try/catch com `Diagnostico.registrar`)
-  e pausa automática ao sair do app. Botão maior (18→26, área 4→10).
-- **V0.1.148 — pronúncias hmm/clean/and:** `hmm`/`hm`→"hum" (só o som do "m", sem dizer
-  "emi"), `clean`→"clin", `and`→"end" nos DOIS lados (`PRONUNCIA_FALA` no proxy +
-  `_normalizarFala` no app). `\b` protege `WhatsApp`/`Android`.
-- **V0.1.149 — barra reorganizada:** coluna à direita com ANEXO pequeno (32px, ícone 20)
-  em cima + ENVIAR grande (FAB normal 56px, ícone 28) embaixo; caixa de texto com
-  `minLines: 3` p/ acompanhar a altura total. Anexar desabilita gravando/enviando; X de
-  cancelar segue à esquerda durante a gravação. (MUSE.md §6 atualizado.)
-- **V0.1.150 — desenhos da prateleira maiores:** glifo 24/28→26/32 (máximo que cabe na
-  altura fixa 58/68 sem overflow — validado nos testes de widget). Galeria `topo/` com
-  30 sugestões p/ os botões de dentro do projeto (só visual, nada implementado).
-- **V0.1.151 — fala de contagens + fim do X lateral:** (1) contagens hifenizadas de 1
-  dígito ("4-7-8", "4-4") viram "4, 7, 8" na FALA (pausa curta, sem "menos") nos DOIS
-  lados; restrito a 1 dígito p/ preservar datas, telefones e intervalos.
-  (2) Removido o X à esquerda da caixa durante o ditado (estreitava a caixa): agora
-  TOCAR na caixa para a gravação mantendo o texto (dica no hint); enviar segue
-  concluindo e enviando.
-- **V0.1.152 — botões nº 04 terracota no topo do projeto:** no tema Terracota, os 5
-  botões da parte superior direita (Muse, Pastas/Abas, PDF, Copiar, Excluir) viram
-  plaquinhas fundo escuro `#0C0C0D` + desenho terracota (ideia 04 da galeria
-  `topo/`); demais temas seguem com IconButton padrão. `_BotaoTopo`/`_TopoPainter`
-  (`CustomPainter`, geometria 96x96 dos SVGs; "PDF" via `TextPainter`). Sem
-  dependência nova.
-- **V0.1.153 — plaquinhas do topo mais largas:** `_BotaoTopo` 34→40px de largura
-  (altura 34 mantida).
-- **V0.1.154 — bege/enviar preto + topo unificado + prateleira maior:** (1) tema Bege:
-  botão de enviar PRETO (fundo `#000`, ícone branco; gravando segue vermelho). (2) Os 5
-  botões do topo do projeto (Muse, Pastas, PDF, Copiar, Excluir) usam a plaquinha em
-  TODOS os temas (fundo escuro fixo + desenho na cor de acento do tema via `app.fab`;
-  helper `_botaoTopo` removido). (3) Prateleira: glifo 26/32→30/36 SEM aumentar a caixa
-  (padding 4/5→2/3, gap 3→2 — validado nos testes de widget).
-- **V0.1.155 — ditado não apaga + banner com modelo + caixa WhatsApp:** (1) Pausa no
-  ditado apagava tudo: parcial vazio de fim de sessão zerava a caixa e o restart
-  comitava o vazio como base. Fix: parcial vazio ignorado + resultado nunca encolhe o
-  texto + sem restart duplo (`_stt.isListening`). (2) Banner do chat agora mostra
-  `Modo • Tamanho • Modelo` (ex.: "Modo Calis • Curto • Caprichado"), centralizado.
-  (3) Caixa estilo WhatsApp: `maxLines` 5→10 com `Scrollbar` sempre visível (corta pelo
-  topo, 10 linhas visíveis). (MUSE.md §6 atualizado.)
-- **V0.1.156 — pronúncias schopenhauer/nietzsche/haha:** `schopenhauer`→"chopenrráuer",
-  `nietzsche`→"níti", `haha`→"rá rá rá" nos DOIS lados (proxy + on-device; MUSE.md §4).
-  Galeria `muse-topo/` com 36 sugestões p/ a barra do chat (só visual).
-- **V0.1.157 — topo do chat Preenchido:** botões do topo (voltar, lupa, modo,
-  conversas, menu ⋮) viram plaquinhas preenchidas na cor de acento do tema +
-  desenho branco (ideia 02 da galeria). `_placaTopo` (toque) e `_placaTopoMenu`
-  (menus modo/⋮ via `child:`, sem o IconButton de 48px que estouraria os 34px).
-  Título segue texto (nome da conversa, dinâmico).
-- **V0.1.158 — topo do chat igual ao de dentro do projeto:** plaquinhas deixam de ser
-  preenchidas e viram fundo escuro `#0C0C0D` + borda `#2A2A2B` + desenho na cor de
-  acento do tema (via `IconTheme`, sem cor fixa nos Icons) — mesmo estilo das de
-  dentro do projeto.
-- **V0.1.159 — ditado à prova de pausa + vigia anti-mic-morto:** lido o fonte do
-  plugin (7.5.0): o Android impõe pausa de 1–3s e pode encerrar a sessão SEM status
-  (mic morto com botão vermelho). Blindagem: (1) retry do `listen` em 1s se falhar;
-  (2) vigia a cada 2s — 6s sem evento com gravação ativa = `cancel` + recomeço;
-  (3) trilha de `Diagnostico` (só metadados: status, tamanhos, erros — sem o texto
-  ditado) p/ investigar no aparelho via Relatório de erros. Medos/inseguranças nos
-  treinos documentados em `pessoal.md` da Muse (só VPS, sem restart).
-  Se o stream falhar ANTES de qualquer frase, cai no envio normal (`enviarNaConversa`, robusto). O
-  toque manual no alto-falante continua em **clipe único liso**. `/chat` segue intacto (reserva).
-- **V0.1.160 — ditado tolera pausa curta DE VERDADE + botões ghost:** (1) **VOZ (bug do usuário:
-  pausa de 1–2s truncava a fala):** a v0.1.159 só recomeçava no status `done`, mas com
-  `cancelOnError:false` o reconhecedor nativo MORRE numa pausa curta (no-match/speech-timeout) SEM
-  emitir `done` → `_aoStatusStt` não recomeçava e a captação ficava numa **zona morta** até o vigia
-  (6s). Fix em `chat_screen.dart`: `_aoErroStt` no caso transitório agora REABRE a escuta na hora
-  (`_reabrirVoz`: cancela o estado preso que o `cancelOnError:false` deixa, guarda o parcial em
-  `_textoBase`, re-`listen`; debounced por `_reabrindoVoz`); e o vigia caiu de **6s→3s** (backstop).
-  Pausar p/ respirar não corta mais. (2) **BOTÕES GHOST (escolha do usuário na galeria-Artifact,
-  tema Terracota):** topo da **Muse** deixa de ser plaquinha preenchida (reverte 157/158) → GHOST na
-  cor de **ACENTO** do tema (terracota no Terracota; branco é só home/projeto) via
-  `_placaTopo`/`_placaTopoMenu` sem caixa/borda; **seletor de MODO = só a seta** (▾, o modo aparece
-  marcado dentro do menu). Topo do **PROJETO**: `_BotaoTopo` ganha `destaque` — **Muse = chip de
-  acento** (ação principal; glifo em `fabIcone`), os outros ghost na cor de texto (`textoUI`). Home
-  inalterado (já era ghost). Analyze/dart não rodam na VPS → checagem manual + build no CI.
-- **V0.1.161 — voz on-device (estilo Gboard) + botões maiores + voltar terracota + recomeçar fala:**
-  (1) **VOZ:** relato "no Gboard consigo pausar e continua captando". O Gboard usa reconhecimento
-  **ON-DEVICE contínuo** (não encerra a cada silêncio curto); ativado `SpeechListenOptions.onDevice`
-  (`_onDevice=true`) no `_ouvirUmaVez`. **Fallback seguro:** se o aparelho não tem o modelo pt_BR
-  offline (erro permanente) ou só dá erro sem captar nada (4×, contador `_errosOnDeviceSemTexto` que
-  ZERA a cada texto captado → não rebaixa um on-device que funciona), desliga o on-device e segue na
-  REDE sem interromper. (2) **BOTÕES MAIORES:** projeto `_BotaoTopo` 40×34/glifo22 → 44×40/glifo26;
-  Muse `_placaTopo`/`_placaTopoMenu` 34×34/ícone20 → 40×40/ícone24 (seta do modo 22→26). (3)
-  **VOLTAR da Muse** agora é `_placaTopo` (ghost na cor de ACENTO/terracota) em vez do back branco
-  padrão — mesmo botão fecha a busca no modo busca. (4) **RECOMEÇAR A FALA:** na bolha da Muse, à
-  ESQUERDA do alto-falante, botão `Icons.replay` (`_recomecarFala`) que toca a mensagem do INÍCIO
-  mesmo se já tocando/pausada; o alto-falante segue tocar/pausar (segurar = parar).
-- **V0.1.162 — reverte on-device + pronúncias (Schopenhauer no início / fati / nietzschiano):**
-  (1) **VOZ:** o `onDevice` da v0.1.161 PIOROU no aparelho do usuário (cortava até ao respirar) →
-  **revertido** (volta ao reconhecedor em rede da v0.1.160, que era o melhor estado do recognizer do
-  app). Conclusão: o reconhecedor nativo one-shot do `speech_to_text` NÃO alcança o ditado contínuo do
-  Gboard (motor SODA). Para pausas bem longas, o caminho é o **mic do próprio Gboard** na caixa de
-  texto (tocar na caixa → mic do teclado). (2) **PRONÚNCIA — "Schopenhauer" na 1ª palavra saía errada
-  (r fraco) e no meio certa:** causa = quando a síntese do 1º trecho vinha vazia (Piper frio), o
-  fallback do **flutter_tts** falava `_vozTextos[i]` **CRU, sem `_normalizarFala`** (chat_screen.dart
-  `_vozPlay`). Fix: normalizar também nesse fallback. Diagnóstico feito rodando o **espeak-ng** da VPS
-  (`-x`): "Schopenhauer" cru → `sS,upyn^aU'er` (fraco) vs "chopenrráuer" → `...R'...` (R forte). (3)
-  **Novas pronúncias** nos DOIS dicionários (cliente `_normalizarFala` + servidor `PRONUNCIA_FALA` em
-  `/opt/taskix-chat/app.py`, serviço `taskix-chat` reiniciado): `fati→fáti`,   `nietzschiano→nitiano`,
-  `nietzscheano→nitiano` (verificado no espeak: `fáti`=`f'ati`, `nitiano`=`n,iti'&~nU`).
-- **V0.1.163 — voz configurável + versão gerada:** (1) **Voz na UI:** `VozController`
-  (`lib/voz_config.dart`, `voz_velocidade_v1` 0.85–1.25 + `voz_id_v1` dii/faber) com seção
-  "Voz da Muse" nas Configurações (slider de ritmo + Feminina/Masculina) e **"Fala devagar"
-  por conversa** (menu ⋮, `Conversa.falaDevagar`, soma +0.16 ao lengthScale). On-device aceita
-  velocidade por pedido (o isolate recria o motor sem derrubar a fila); faber pula o on-device
-  e o `/tts` usa o modelo faber + `--length_scale` (faixa 0.7–1.4); fallback `flutter_tts`
-  acompanha o ritmo. (2) **Versão gerada:** `lib/versao.dart` sai do `version:` do pubspec
-  (`dart tool/gerar_versao.dart`, CI gera a cada build) + `test/versao_test.dart` trava —
-  fim do dessync (V0.1.159 vs 0.1.162). (3) **Ações por voz no chat:** bloco
-  `[[ACAO:lembrete|nota...]]` (proxy `_ACAO`, coach/geral/projetos) + `lib/chat/chat_actions.dart`
-  (parse/execução/limpeza, máx. 2 por resposta, sem executar parcial) interceptado no reply
-  final (`_rodar`/`enviar`, SnackBar de confirmação); `test/chat_actions_test.dart`.
-- **V0.1.164 — versão em Configurações + guardrail de versão (nenhuma IA se perde):** (1) **Número da
-  versão em Configurações:** `appVersao` na MESMA linha do título "Configurações", em fonte menor
-  (12px) e cor suave (`projetos_screen.dart`, sheet de config). (2) **Guardrail anti-dessync:**
-  `test/versao_test.dart` ganhou um 3º teste que amarra o `pubspec` à **entrada mais nova** do
-  changelog (`- **V0.1.N` em §6) — antes só comparava `versao.dart`↔`pubspec` e deixou passar o furo
-  da V0.1.163 (commits/changelog em 163, pubspec parado em 162). Agora bumpar sem a entrada do
-  changelog (ou vice-versa) **falha o CI**. §12 reescrito: versão nos TRÊS lugares com o mesmo N.
-  (3) Corrigido o dessync da V0.1.163 (pubspec 0.1.162→0.1.163).
-- **V0.1.165 — atalho "ditar no teclado" (pausas longas):** botão de teclado
-  (`Icons.keyboard_outlined`) na coluna do compositor da Muse, acima do anexar
-  (`chat_screen.dart`). Chama `_ditarNoTeclado()`: foca a caixa + abre o teclado
-  (`SystemChannels.textInput 'TextInput.show'`) p/ o usuário usar o **MIC do próprio
-  teclado** (Gboard) — reconhecimento contínuo que aguenta pausas longas, ao
-  contrário do segurar-enviar (recognizer one-shot do app, que corta em pausa
-  curta — ver [[feedback_taskix_ditado_pausa_zona_morta]]). Na 1ª vez por sessão,
-  `_snack` aponta onde fica o mic. Só UI; não mexe no recognizer do app.
-- **V0.1.166 — "Tentar de novo" + "Editar e reenviar" no chat + reverte o ícone de teclado:**
-  (1) **Reverte o ícone de teclado da V0.1.165** (redundante — tocar na caixa já abre o teclado;
-  pedido do usuário). (2) **Tentar de novo / Editar** no `_acoesMensagem` (long-press na bolha, agora
-  recebe `(ChatMessage, idx)`): **Tentar de novo** só na ÚLTIMA mensagem se for resposta da Muse
-  (`_regenerar`: remove a resposta antiga, reenvia o MESMO histórico via `_escutarStream` → resposta
-  nova, que varia pela persona "VARIE DE VERDADE" + temperatura); **Editar e reenviar** só na sua
-  última mensagem (`_editarMensagem`: devolve o texto p/ a caixa sem os carimbos de anexo/imagem,
-  remove a msg + o que veio depois; ao enviar, a Muse responde à versão corrigida). Ambos bloqueados
-  durante um envio. Limitação: regenerar/editar um turno que tinha imagem perde a imagem (só o texto).
-- **V0.1.167 — copiar não abre mais o teclado + doc do experimento GPT-5.6 Luna:** (1) **Bug:** ao
-  Copiar uma mensagem (menu de ações), o teclado reabria sozinho — o bottom sheet, ao fechar,
-  devolvia o foco à caixa. Fix: `FocusScope.of(context).unfocus()` no início de `_acoesMensagem`
-  (o "Editar" refoca de propósito depois). (2) **Doc (sem código):** `MUSE.md §8` ganhou o
-  experimento do **gpt-5.6-luna** — como o muse-spark, só fala a **Responses API** (`chat/completions`
-  → 400 ModelProtocolUnsupported → fallback DeepSeek); custo ($0,20/$1,20, até + barato que o flash);
-  comparação Muse (DeepSeek igual/melhor p/ coach; Luna + enxuto). Ver [[reference_opencode_zen_responses_api]].
-- **V0.1.168 — LEMBRETES RECORRENTES (diário/semanal):** a Muse agora pode criar lembrete que
-  REPETE. **App (`lembretes.dart`):** `Lembrete` ganhou `recorrencia` ('none'|'diario'|'semanal')
-  + `repetindo`/`rotuloRecorrencia` (JSON compatível com antigos); `agendar(texto, daqui,
-  {recorrencia})` usa `matchDateTimeComponents` (`.time` diário / `.dayOfWeekAndTime` semanal — mesmo
-  mecanismo do backup semanal); `pendentes` mantém os recorrentes (âncora no passado, mas ativos); a
-  lista "AGENDADOS" mostra "🔁 todo dia 08:00". **Ação (`chat_actions.dart`):** parse de `repete`
-  (diario/semanal) e recorrência pro serviço via closure (typedef `AgendarLembrete` intacto → testes
-  não quebram); confirmação "⏰ … (repete todo dia 08:00)". **Proxy (`app.py`, reiniciado):** `_ACAO`
-  ensina `| repete=diario|semanal` + "você PODE criar recorrente agora". `flutter analyze` limpo (só
-  o warning pré-existente de `projetos_screen.dart:806`).
-- **V0.1.169 — botão de ENVIAR em degradê (ideia "C" do usuário, galeria de mockups):** o
-  `FloatingActionButton` do compositor da Muse virou um botão redondo em **degradê** derivado do
-  acento do tema (`Color.lerp(app.fab, white/black)` → claro→escuro; `fabIcone` no ícone), via
-  `Material`+`Ink`+`InkWell` (gravando = vermelho sólido). Tirou o especial-case do tema Bege (o
-  degradê sai do `fab` de cada tema). Mantido: caixa de texto sempre visível, anexo (+, imagens via
-  ImagePicker) e o segurar-pra-ditar. `flutter analyze` do arquivo: No issues.
-- **V0.1.238 — REVERTIDO o novo layout do V0.1.237 (volta ao V0.1.236):** o dono não gostou do redesenho (pílulas no topo, dock à direita dos cards, barra única acima do teclado, tema Nordic Azul) e pediu exatamente a versão anterior de volta. `git revert` do commit do V0.1.237 → código idêntico ao V0.1.236 (barra de ferramentas no TOPO de cada card, AppBar normal, 6 temas, sem Nordic). Só o NÚMERO sobe (0.1.236 → **0.1.238**) para instalar POR CIMA do 0.1.237 sem downgrade (Android bloqueia versionCode menor) e sem desinstalar (a regra do backup). Suíte verde. Lição registrada: redesenho grande de UI = mostrar mockup/preview e ter OK antes de shipar release.
-- **V0.1.236 — causa raiz do "opaco no foco" + lista atrás da caixa de verdade:** auditoria (nenhum `if (hasFocus)`/flag de foco/teclado muda o visual; `BackdropFilter` sempre ligado; `filled:false`+`fillColor` transparente blindam o tema; `Stack` único; `GlobalKey` impede remontagem) + probe em teste: o `SizeChangedLayoutNotifier` NÃO dispara no 1º layout → a altura nascia 0 e a entrada (transparente, com texto atrás) era o estado NÃO medido; na 1ª mudança de tamanho o `SizedBox`+padding empurravam a lista p/ cima da caixa (visual "opaco", travado). Fix: removido o espaçador (lista full-height atrás da caixa de verdade; só o padding compensa) + medição já no 1º frame (`_medirCaixa` no post-frame + notifier). `flutter analyze` limpo; suite verde.
-- **V0.1.235 — caixa com estilo fixo + vidro sempre ligado:** auditoria não achou nenhum ramo de cor por foco/teclado (cor, `filled:false`+`fillColor` transparente e bordas `none` incondicionais; `Stack` único com `adjustResize`; `GlobalKey` impede remontagem) — o estilo foi guindado p/ fonte única `EstiloCaixaComposer` (`lib/chat/composer_style.dart`, sem parâmetro de estado; travado por `test/composer_style_test.dart`); fundo a 90% e `BackdropFilter` sigma 4 sempre ligado (nunca desliga). `flutter analyze` limpo; suite verde.
-- **V0.1.234 — caixa translúcida a 85% e igual com foco:** o fundo passa de ~70% p/ 85% (texto de trás discreto) e o campo ganha `fillColor` transparente explícito (blindagem contra o `inputDecorationTheme` global com `filled:true`) — verificado que não há nenhum ramo de cor por foco/teclado, o Stack é preservado com `adjustResize` e a `GlobalKey` impede remontagem; o visual é idêntico em repouso, tocando, digitando e com teclado. `flutter analyze` limpo; suite verde.
-- **V0.1.233 — caixa flutuante translúcida:** a lista ocupa a tela inteira e a caixa fica POR CIMA (Stack), na mesma altura; fundo ~70% sem desfoque (opção do usuário: só transparência, mais leve) e borda mais suave. Espaço inferior da lista = altura real medida (`_caixaKey` + `SizeChangedLayoutNotifier`, acompanha o crescimento ao digitar); chips/fade/↓ sobem junto; teclado segue subindo com a caixa (resize do Scaffold). `flutter analyze` limpo; suite verde.
-- **V0.1.232 — composer em 2 linhas estilo Claude:** sem texto, a caixa é UMA linha (+ | campo | mic | blob); ao digitar, o campo sobe p/ a linha de cima em largura total e os botões (+, X, mic, enviar) descem p/ baixo. Cresce p/ cima até 6 linhas e rola por dentro; com texto, o blob vira seta de enviar (mesmos gestos: toque envia, segurar grava). Apagar/enviar volta à linha única. Campo preservado por GlobalKey (troca de linha sem perder foco/teclado). `flutter analyze` limpo; suite verde.
-- **V0.1.231 — botão pasta no topo do chat:** entre a seta de voltar e o chip de modo, ghost `folder_outlined` 24px na `corTopo` (laranja no escuro; escondido na busca). Toque sai do chat e abre a aba Projetos (`popUntil(isFirst)` + `abrirAbaProjetos` em `nav_bus.dart`, registrado no `HomeShell`) — mesmo destino do botão da barra inferior, sem diálogo extra (saída igual ao voltar: `dispose` salva via fila, stream segue no service). `leadingWidth:96` (= 2×40) espelha as actions (2×48) p/ o chip continuar centrado na tela. `flutter analyze` limpo; suite verde.
-- **V0.1.230 — barra inferior um pouco maior e mais transparente:** altura 52→58 (pílula/toque seguem ≥48dp por aba) e fundo 65%→55% (blur 18 mantido; conteúdo por baixo aparece mais). `test/barra_test.dart` atualizado (altura ≤58). `flutter analyze` limpo; suite verde.
-- **V0.1.229 — barra um pouco maior e mais transparente:** altura 48→52 (pílula 36, vão 8px; toque 48dp+ por aba) e fundo 72%→65% (blur 18 mantido). Teste atualizado (altura ≤52). `flutter analyze` limpo; suite verde.
-- **V0.1.228 — barra inferior mais justa + mais transparência:** (1) altura 56→48 (pílula 36, vão 6px em cima/embaixo; toque segue 48dp por aba; indicador laranja de 36px respeita a altura nova). (2) fundo 88%→72% + blur 12→18 (conteúdo por baixo perceptível; cor base segue vindo do tema, vale p/ todos sem ajuste por tema). `test/barra_test.dart` atualizado (altura ≤48). `flutter analyze` limpo; suite verde.
-- **V0.1.227 — barra inferior mais baixa + Muse do tamanho dos ícones + fundo translúcido:** (1) altura 64→56 + respiros externos 4/10→2/8 (visivelmente mais baixa); fileira estica na altura e o `InkWell` preenche a célula (56px ≥ 48dp de toque por aba). (2) Muse 56→30px (mesmo tamanho visual dos ícones de 26px), centralizada, SEM o anel de contorno; toque com padding invisível (48x48). (3) fundo a 88% + `BackdropFilter` blur 12 (conteúdo aparece de leve ao rolar por baixo; legível em todos os temas, testado com e sem CHAT). `test/barra_test.dart` (sem overflow, altura ≤56, alvos ≥48). `flutter analyze` limpo; suite verde.
-- **V0.1.226 — previsão em BULLETS + anti-duplicata do push:** (1) `PushTempo.montarMensagem(corpo)` (dropou o título) → a conversa mostra "Aqui está a previsão de hoje em Lajeado:" + `• mín/máx · céu` + `• chuva` + "Próximos 3 dias:" com nomes COMPLETOS (Domingo/Segunda…) em bullets + `🧠 Curiosidade do dia`. Título da notificação não é mais repetido na conversa. (2) [SERVIDOR] `tempo._msg_dia` reformatado em bullets (`_DIAS_LONGOS`); `push.py` ganhou `tag`+`collapse_key` fixos → o FCM SUBSTITUI a notificação anterior (nunca acumula; fim da duplicata do push; o alarme local reserva já estava off na V0.1.224). flutter analyze limpo.
-- **V0.1.225 — bolhas do chat da Muse mais largas e equilibradas:** mensagens ocupam ~90% da largura (era 0.9 mas o texto não preenchia), espelhadas (Muse esquerda sem caixa, usuário direita em bolha). Padding lateral SIMÉTRICO 14dp (`_bolha` + `_bolhaStream`); removido o `Padding(right:8)` EXTRA no texto da Muse que apertava e deixava gaps no fim das linhas (fonte serifada do tema Dark). Prévia (PNG headless) aprovada pelo dono. flutter analyze limpo. (Servidor, à parte: `opencode_reaper.sh` cron 30min reinicia OpenCode >850MB só quando ocioso — fim da limpeza manual.)
-- **V0.1.224 — fim da notificação DUPLICADA + conversa pega a curiosidade mesmo abrindo cedo + condição do céu:** (1) o dono recebia DUAS notificações iguais às 6:15 (PUSH FCM + ALARME LOCAL reserva que voltou a disparar). Desliguei a reserva local (`reservaTempoLocalAtiva=false` em `refresh_madrugada.dart`): `agendarPrevisaoTempo` CANCELA os slots + o alarme de madrugada em vez de agendar; `armarRefreshMadrugada`/callback se auto-cancelam. Push FCM = fonte única. (2) `ChatStore.anexarPrevisao` atualiza a previsão do dia se ficar MAIS RICA (cresceu ≥20 chars = ganhou a curiosidade depois das 6:15) — a guarda só-por-data bloqueava quem abria antes das 6:15 (`_chaveConvTempoMsg`). (3) [SERVIDOR, sem APK] `tempo.py` + `weathercode`: CONDIÇÃO DO CÉU (ensolarado/parc. nublado/nublado/nevoeiro/…) no título de hoje e nos próximos dias, com emoji coerente (☀️/⛅/☁️). flutter analyze limpo.
-- **V0.1.223 — conversa da previsão SEMPRE atual (não depende do toque):** o toque na notificação do push, em cold-start (app fechado a noite toda), nem sempre abria/atualizava a conversa — o roteamento de toque do FCM (`getInitialMessage`/`onMessageOpenedApp`) é instável no Android → a conversa ficava com a previsão de ONTEM. Fix: `sincronizarPrevisaoTempo` (roda no initState, a cada abertura) agora ANEXA a previsão de HOJE na conversa "Previsão do tempo" (1x/dia, guarda de data `_chaveConvTempoData` em `ChatStore.anexarPrevisao` — sync e toque não duplicam). `PushTempo.montarMensagem(titulo,corpo)` virou público p/ o sync usar o MESMO texto do push. O toque segue tentando abrir a conversa (best-effort); mesmo que só abra o app, a previsão de hoje já está lá. flutter analyze sem erros (fora o `nome!` órfão pré-existente).
-- **V0.1.222 — botões do topo do projeto viram ícones Material + FAB com respiro:** os botões Pastas/PDF/Copiar/Excluir/Voltar eram glifos DESENHADOS À MÃO (`_TopoPainter`) e pareciam fora do padrão; trocados por ícones Material (`folder_outlined`/`picture_as_pdf_outlined`/`copy_all_outlined`/`delete_outline`/`arrow_back_rounded`; o de pastas alterna com `view_agenda_outlined`). `_BotaoTopo` agora recebe `IconData` (removidos `enum _GlifoTopo` + `_TopoPainter`). FAB (`_botaoFlutuante`): `Padding(bottom: embutido?94:12, right: 8)` — subiu da barra inferior e saiu de encostado na direita (o dono reclamou). De passagem, corrigido um `@override` deslocado (estava no `_botaoFlutuante`; movido p/ o `build`). Prévia aprovada pelo dono antes do build. flutter analyze sem erros (infos de estilo pré-existentes).
-- **V0.1.221 — previsão sempre na MESMA conversa (não cria uma por dia):** `ChatStore.anexarPrevisao` usa uma conversa DEDICADA "Previsão do tempo" (id guardado em `taskix_muse_conv_tempo_v1`); cada toque ANEXA a fala do dia e abre nela (recria só se o usuário apagou). `_abrirMusePrevisao` passou a chamar esse helper (import `chat_models` removido do projetos_screen). No servidor (proxy, sem APK): a linha de "notícia científica" foi REMOVIDA do corpo da notificação das 6:15 (`tempo.mensagens_notif`) — eram só títulos sem informação, viravam ruído. flutter analyze sem erros.
-- **V0.1.220 — tocar no push: a Muse abre JÁ com a previsão completa (sem pergunta falsa):** a V0.1.219 fazia a Muse RE-RESPONDER uma pergunta fabricada, e a resposta saía MAIS POBRE que a própria notificação (o caminho de chat do tempo injeta menos que `mensagens_notif`). Corrigido: novo bridge `previsao:` no `LembretesService` (texto da msg da Muse em base64 no payload / cru no disco; `avisarPrevisao`/`salvarPrevisao`/`lerEConsumirPrevisao` + handlers fore/background). `push_tempo.dart` monta a mensagem de abertura a partir do próprio push (título+corpo = previsão COMPLETA) e usa esse bridge nos 3 estados. `ProjetosScreen._abrirMusePrevisao` cria uma `Conversa.nova(geral)` com 1ª mensagem `ChatMessage.ia(...)` (título "Previsão do tempo"), salva e abre por `conversaId` — SEM chamar a IA. Usuário segue o papo normalmente. flutter analyze sem ERROS (infos/warnings de estilo pré-existentes).
-- **V0.1.219 — tocar na previsão abre a Muse num papo sobre o tempo:** antes o toque fazia o padrão do Android (abria a aba Projetos). Agora reusa o bridge de "alarme inteligente" (`payloadMuse('geral', pergunta)` + `salvarPedidoMuse`/`avisarPedidoMuse`): tocar abre a Muse perguntando "Como está a previsão do tempo hoje em Lajeado?" (o proxy injeta o tempo sob pergunta). 3 estados tratados em `push_tempo.dart`: 1º plano (notificação local com payload Muse), 2º plano vivo (`onMessageOpenedApp`→avisarPedidoMuse), app morto (`getInitialMessage` via `consumirToqueInicial` no `main()` ANTES do runApp → salvarPedidoMuse no disco, ProjetosScreen consome no initState). A previsão completa segue legível na própria notificação (BigText, é só expandir). flutter analyze sem erros (fora o `_temaBase` órfão).
-- **V0.1.218 — previsão das 6:15 por PUSH do servidor (FCM):** o alarme LOCAL das 6:15 não dispara em alguns Androids (bug do caminho local da previsão; os lembretes comuns, mesmo motor, funcionam). Novo `lib/push_tempo.dart`: `firebase_messaging` cria o canal `tempo_push_v1`, pega o token e registra em `/registrar_push` (proxy); em 1º plano mostra notificação local; chamado no `main()` (fire-and-forget). Manifesto: meta-data `default_notification_channel_id`/`default_notification_icon` (ic_tempo). Servidor (`/opt/taskix-chat`): `push.py` (FCM HTTP v1, SA PRÓPRIA do projeto adm-projetos-f78e9) + `POST /registrar_push` + cron `enviar_tempo_push.py` (6:15 BRT = 09:15 UTC, seg–sáb). Alarme local vira RESERVA. ⚠️ depende de o dono subir a SA `adm-projetos-sa.json` na VPS. flutter analyze sem erros (fora o `_temaBase` órfão pré-existente da V0.1.209).
-- **V0.1.217 — contorno fino na Muse da barra:** uma linha (outline do tema, 1.5px) ao redor do rosto recortado. flutter analyze sem erros.
-- **V0.1.216 — barra só-ícones (proposta 04 eleita no laboratório):** Projetos/Estudos sem rótulo (só outline 26px, Tooltip p/ acessibilidade); Muse centralizada maior mantida. flutter analyze sem erros.
-- **V0.1.215 — pronúncias mindfulness + horário H:MM:** mindfulness→maindifulnes (dict, sem plural) e regra H:MM→H e MM (5:15→cinco e quinze) nos DOIS lados (proxy + _normalizarFala; só minúsculas, MM/RM intactos); MUSE.md §4. flutter analyze sem erros.
-- **V0.1.214 — avatar inline sem anel + check preto no Creme:** (1) Muse no meio da fileira (sem elevar/sobressair), rosto recortado do PNG via ClipOval+OverflowBox (corta o anel laranja da borda, ocupa quase todo o círculo de 56px) em todos os temas. (2) Creme: bolinha de em andamento preta com V branco (mesmo tamanho/formato; demais temas intactos). flutter analyze sem erros.
-- **V0.1.213 — topo Creme sem laranja + avatar com anel único:** no Creme, chip de status com fundo preto/texto branco e ghost buttons (voltar, menu, letra do modo) em preto sólido via corTopo (opt-in nos helpers); laranja fica só no item ativo da barra. Avatar da barra: fora o círculo extra (fundo + borda + anel do PNG empilhavam 3 anéis) — só o PNG (anel único) em 56px, em todos os temas. flutter analyze sem erros.
-- **V0.1.212 — leitura preservada no chat (só desce sozinho perto do fim):** _rolarFim ganha forcar (só o botão ↓) e passa pelo helper puro deveRolarParaFim (testado): foco/toque/digitar/teclado/envio/streaming preservam a posição lendo mensagens antigas; abrir a conversa (_abrirNoFim) segue incondicional. flutter analyze sem erros.
-- **V0.1.211 — barra central elevada + ícones outline:** proposta 03 das prévias: a aba Muse virou botão circular elevado no centro (62px, anel na cor do fundo, rosto maior); Projetos/Estudos laterais com ícones outline (antes preenchidos). Sem Muse (build sem CHAT), fileira simples. Clip da barra movido p/ o ClipRRect interno (o elevado ultrapassa o topo). flutter analyze sem erros.
-- **V0.1.210 — voltar em Estudos respeita a pilha interna + botão voltar:** o PopScope externo do shell disparava JUNTO com o interno e roubava o gesto p/ Projetos (o teste só cobria a tela isolada). Agora Estudos avisa a raiz via ValueNotifier (centralizado em _definirModoPastas) e o externo só troca de aba na raiz. Seta voltar ghost à esquerda do título (só embutido; glifo novo _GlifoTopo.voltar): dentro de pasta volta à grade, na grade vai p/ Projetos. Teste de nível shell que falha sem o fix. flutter analyze sem erros.
-- **V0.1.209 — removidos os temas Terracota e Escuro:** pedido do usuário (só os chamados assim; a cor de pasta e o asset do anel não são tema e ficaram). Saíram Modo.escuro/claude, AppCores.escuro/claude, _temaEscuro/_temaClaude e os especiais de UI (bolinhas apagadas, linha 1px, raio 10); quem tinha salvo cai no Azul. JetBrainsMono (só servia ao terminal) saiu do bundle. Ficam 6 temas: Azul, Dark Game, Ônix, Dark, Creme e Papel. flutter analyze sem erros.
-- **V0.1.208 — composer com texto largo + botões sobre a última linha:** o campo volta a ter a largura inteira da caixa (Stack): o texto vai de borda a borda e a fileira (+ à esquerda, X/mic/blob à direita) flutua SOBRE a última linha via Positioned; padding inferior 46 desvia só ela. minLines 1/maxLines 4, resto intacto. flutter analyze sem erros.
-- **V0.1.207 — composer estilo Claude (1 linha + botões lado a lado, teto 4):** o campo passa de minLines 3/maxLines 10 p/ minLines 1/maxLines 4 e a linha de controles (+, X limpar, mic, blob) sai de baixo e vai p/ a MESMA linha do texto (Row end-aligned: + | campo flex | X? | mic | blob). Cresce 1 linha por vez até 4 e rola por dentro; apagar/enviar (_ctrl.clear) volta sozinho p/ 1 linha. Largura e botões intactos. flutter analyze sem erros.
-- **V0.1.206 — botão + de volta por cima da barra:** com o extendBody da V0.1.202 o Scaffold interno ficou full-height e o FAB das telas embutidas caiu ATRÁS da barra flutuante externa (o + sumia atrás do Estudos; a sombra dele parecia defeito). Fix: FAB sobe 78px (64 da barra + 4 + 10 dos respiros) em ProjetosScreen (sempre embutida) e em ProjetoScreen só quando embutido (aba Estudos; em rota cheia segue normal) via _botaoFlutuante(). flutter analyze sem erros.
-- **V0.1.205 — sombra contida na barra/FAB nos claros:** o FAB preto (elevation 2) flutua sobre a ponta direita da barra flutuante (região do Estudos, com extendBody) e a sombra caía ali como borrão no Creme/Papel — elevation/highlight zerados nesses temas (botão chapado). Barra ganhou clipBehavior antiAlias p/ nada pintar fora dos cantos arredondados. flutter analyze sem erros.
-- **V0.1.204 — caixa do chat em cor única + sombra da barra contida nos claros:** (1) o TextField herdava o filled do tema e pintava um bloco mais escuro DENTRO do Container da caixa (todos os temas) — filled: false no composer, na nota e no comentário (o fundo passa a ser só o do container). (2) a barra flutuante inferior desenhava sombra preta (blur 18) nos temas não-planos — no Creme/Papel vazava para fora como defeito; Creme/Papel ganharam o tratamento plano (borda 1px, sem sombra). flutter analyze sem erros.
-- **V0.1.203 — composer estilo Claude (tudo dentro da caixa) + respostas de 1 toque horizontais + fix título Creme/Papel:** (1) **`_barraEntrada` reescrito:** a coluna de botões que flutuava FORA da caixa saiu; agora é UMA caixa (`Container` com borda arredondada 26) contendo o `TextField` (sem borda própria, `InputBorder.none`; mantém minLines 3/maxLines 10 e comportamento) e, embaixo, uma linha de controles: **"+" circular à esquerda** (substitui o clipe, chama `_anexar`), e **mic azul + blob da Muse à direita** (blob = enviar no toque / gravar no segurar, agora 56→40px). O **X limpar** saiu do `suffixIcon` e virou botão nessa linha. A caixa ficou **mais larga** (ocupa o espaço dos ícones externos). (2) **Respostas de 1 toque HORIZONTAIS de novo** (`_sugestoes`): `Row` de chips `Flexible` lado a lado, **fonte 13.5 mantida** (não encolhe) — padding enxuto (10) e divisão de largura; se um texto não couber, elipsa (`maxLines:1`) sem mudar a letra. `padBaixoLista` voltou a reservar ~1 linha (58) em vez de por-chip. (3) **Fix:** o título "Taskix" nos temas Creme/Papel ficava ESCURO sobre a AppBar escura (o `titleTextStyle` do tema vencia o `foregroundColor`); agora o `Text('Taskix')` força `color: appBarTexto` (claro, como os ícones). `flutter analyze` limpo. Validado por render.
-- **V0.1.202 — home sem retângulos: cards fundem no fundo + AppBar escura no tom do tema + lista rola atrás da barra flutuante:** (1) **Cards do projeto:** no ramo plano o fundo deixou de ser `app.projetoCard` (mais claro) e passou a FUNDIR com o fundo da tela — `baseDecor = null` em Creme/Papel/Azul/Escuro/Dark (Claude mantém a linha de 1px; neumórfico mantém o relevo; Ônix já era assim). Sobra só a barrinha colorida à esquerda + o espaçamento; texto/ícones seguem em `projetoTxt` (contrasta com o fundo). (2) **AppBar escura:** `projetos_screen` calcula `appBarFundo`/`appBarTexto` pelo brilho de `fundoInicio` — tema CLARO → fundo = `textoUI` (escuro) + ícones/título claros; tema ESCURO → `barraFerramentas` + texto claro. `elevation/scrolledUnderElevation:0` + `surfaceTintColor:transparent` p/ barra sólida. (3) **Lista atrás da barra flutuante:** `HomeShell` ganhou `extendBody:true` (conteúdo vai até o fim da tela, por trás da barra; o padding da barra entra no MediaQuery, então FABs/SafeArea das abas sobem sozinhos) + um **fade** na base (gradiente p/ `scaffoldBackgroundColor`). `conversas_screen` subiu o padding de fundo 16→110 p/ o último item não ficar atrás da barra. `flutter analyze` limpo. Validado por render (Creme).
-- **V0.1.201 — chat sem corte duro: Muse sem caixa (todos os temas) + respostas prontas como overlay com fade + botão ↓ transitório:** (1) **Muse sem caixa:** `_bolha` e `_bolhaStream` tiravam a `decoration` só no Dark — agora `decoration: null` p/ a Muse em TODOS os temas (texto direto no fundo, contínuo; a SUA bolha mantém o preenchido). (2) **Respostas prontas viram overlay:** saíram do composer (`_barraEntrada`) e agora são `Positioned(bottom)` no Stack da lista, chips com fundo translúcido (`cs.surface.withValues(alpha:.82)`); a `ListView` ganhou `padding.bottom` dinâmico (~50px/chip) p/ o texto ROLAR ATRÁS delas, com um **fade** (gradiente p/ o `scaffoldBackgroundColor`) no fim — fim de corte reto, sensação de continuidade. (3) **Botão ↓ transitório:** era fixo quando `_longeDoFim`; agora só aparece ENQUANTO rola e some ~1,5s depois (`_mostrarBotaoRolar` + `Timer` no `_aoRolarConversa`, `AnimatedOpacity`+`IgnorePointer`), acima dos chips. Validado por render headless (Dark + Creme). `flutter analyze` limpo.
-- **V0.1.200 — Muse: teclado minimiza ao enviar + cão de guarda no streaming (latência percebida):** (1) **Teclado:** `_enviar()` reabria o teclado no fim (`_foco.requestFocus()`) e ele tapava a resposta — agora faz `_foco.unfocus()` ao enviar (blob OU mic azul) e no fallback; edição de msg (2588) e cancelar-gravação (1187) seguem com foco. (2) **Streaming robusto:** o loop SSE (`chat_service._rodar`) não tinha timeout → conexão móvel travada no meio pendurava p/ sempre, sem erro, e o usuário só recuperava saindo/voltando ("saí e entrei e apareceu", 07/11). Adicionado **cão de guarda de inatividade de 20s** (`.timeout` no stream) + **conexão 190s→25s** + `client.close()` no `finally`; ao estourar, salva o parcial ou cai no `_fallbackEnvio` (envio não-stream robusto). **Servidor (já no ar, sem APK):** `tempo.py`/`busca_web.py` — fetches síncronos de enriquecimento com timeout curto no chat (Open-Meteo 20→5s, parametrizado; placar 20→6s; Tavily 25→8s) e previsão automática da manhã agora é CACHE-ONLY (não re-busca em loop quando o Open-Meteo está lento — era o retry-storm das 5:47). `flutter analyze` limpo nos arquivos.
-- **V0.1.199 — tema Dark (espelha o app do Claude) + botão ↓ no chat:** novo `Modo.dark` (8 temas): preto quente `#1E1D1C`, superfícies `#262524`, terracota `#D97757`, títulos serifados; no chat a resposta da Muse vai direta no fundo em SourceSerif (sem bolha) e a sua bolha é cinza-escura; composer com contorno visível só no Dark. Botão flutuante ↓ (`FloatingActionButton.small`, heroTag `rolarFim`) aparece longe do fim (`longeDoFimLista` puro em `chat_models.dart`, testado) e chama `_rolarFim()`. Anel da Muse: terracota no Dark. Demais temas intactos. `flutter analyze` limpo nos arquivos.
-- **V0.1.198 — pronúncias mm/layout (+ `app` já existia):** `mm`→"milímetros" (`1 mm`→"milímetro", minúsculo p/ não quebrar "MM"; espelha o `kg`) e `layout/layouts`→"leiáut/leiáuts" nos DOIS lados (`PRONUNCIA_FALA` no proxy + `_normalizarFala` no app; serviço reiniciado). `app`→"ép" o usuário pediu mas já existia desde a V0.1.136 — conferido, sem duplicar. `MUSE.md` §4 atualizado. `flutter analyze` limpo no arquivo.
-- **V0.1.197 — removidos os temas Bege e Claro:** pedido do usuário (os claros agora são Creme e Papel). Saíram `Modo.bege`/`Modo.luz`, `AppCores.bege`/`luz`, `_temaBege()`/`_temaLuz()` e os especiais de UI (fundo bege da home, bolinha preta do andamento, cartão flutuante só p/ Creme/Papel); quem tinha salvo cai no Azul (migração na carga). A cor de pasta "bege" (`mapaCoresPasta`) NÃO é tema e ficou. `tema_test.dart` (7 temas) e `test/versao_test.dart` (3-way) verdes.
-- **V0.1.196 — 2 temas claros do Nestwallet (Creme + Papel):** o usuário gostou dos temas v0.5.25 do Nestwallet e pediu os mesmos no Taskix. Novos `Modo.creme`/`Modo.papel` (claros, 9 temas): fundo bege `#F5F0E6`/off-white `#FAF8F5`, cartões brancos flutuantes, intervenções em PRETO (`kPretoCremePapel`: FAB/primária/tabs) + detalhe próprio (terracota `#C96F4A` no Creme, verde `#1E9E6A` no Papel) e títulos serifados (`SourceSerif` OFL em display/headline/title/AppBar/diálogo; corpo segue a fonte padrão). `_temaCremePapel()` reaproveita `_temaClaroCalis` + `copyWith`; anel da Muse: terracota no Creme, claro no Papel. `tema_test.dart` (9 temas) e `test/versao_test.dart` (3-way) verdes.
-- **V0.1.195 — respostas de 1 toque em COLUNA vertical com respiro + fonte maior:** o pedido mudou da linha horizontal (V0.1.191/192) p/ **coluna vertical à esquerda**, cada chip no tamanho do seu TEXTO INTEIRO (sem elipse/espremer — era o problema de dividir a largura entre 2 chips lado a lado). `_sugestoes`: `Row` de `Flexible` elipsados → `Column(mainAxisSize.min, crossAxisAlignment.start)` de chips cujo `Text` faz `maxLines:2` sem `overflow.ellipsis`. **Mais respiro:** `SizedBox(height:8)` entre chips, `Padding` da coluna `right:8→14` (afasta do mic azul) e `bottom:2→10` (afasta da caixa). **Fonte:** 12.5→13.5 e ícone 14→16, padding do chip 10/6→13/8. Caixa de texto intocada (segue bottom-aligned); chips seguem no vão à altura do mic. Validado por render headless.
-- **V0.1.194 — previsão 6:15 atualizada de madrugada (sem abrir o app):** o alarme guardava o texto do último app-open e amanhecia defasado. Novo `refresh_madrugada.dart`: alarme exato às **05:30** (auto-perpétuo, reagenda o próximo no `finally`, sobrevive a reboot via `rescheduleOnReboot`) busca `/tempo_notif` + reescreve os 3 slots 6:15; toggle off cancela a cadeia. Regra de slots extraída em `calcularSlotsTempo`/`proximaMadrugada` (puras, testadas em `refresh_madrugada_test.dart`; `agendarPrevisaoTempo` e o callback usam a mesma). `AndroidAlarmManager.initialize()` no `main`. `flutter analyze` limpo nos arquivos do recurso.
-- **V0.1.193 — previsão 6:15 nunca mais amanhece em silêncio + notícia com escrita liberada:** (1) **App (`agendarPrevisaoTempo`):** o `_cancelarTempo()` vinha ANTES dos `zonedSchedule` — se o agendamento lançava (ex.: alarme exato negado), os alarmes bons da noite anterior já tinham ido embora e o dia amanhecia sem nada (sintoma de 06/11). Agora cada slot sobrescreve o antigo no agendar (sucesso troca, falha em `try/catch` preserva) e só os slots excedentes são cancelados — e só se ≥1 novo entrou. (2) **Servidor:** `noticias_positivas.json` nasceu com dono `root` (teste manual) e o serviço (`taskix`) não escrevia — notícia sumia em silêncio (best-effort); dono corrigido p/ `taskix`. `flutter analyze` limpo.
-- **V0.1.192 — respostas de 1 toque mais coladas na caixa:** só ajuste fino pedido — o `bottom` do `Padding` da linha de sugestões foi 6→2 (ficam mais perto do `TextField`).
-- **V0.1.191 — respostas de 1 toque: linha horizontal no vão à ESQUERDA do mic (ajuste do pedido):** a V0.1.190 pôs numa coluna vertical à direita, ainda em faixa acima da barra — não era o pedido. Agora são uma **linha HORIZONTAL à esquerda** (`Row` de chips `Flexible` que encolhem/elipsam antes de quebrar), colocada DENTRO da coluna da caixa, ACIMA do `TextField` → ocupam o espaço VAZIO que já existia acima da caixa (na altura do mic azul), pois a caixa é bottom-aligned e a coluna de botões é mais alta. A **caixa NÃO se move** (é o último filho do `Column`, bottom-aligned). `_sugestoes` saiu de cima do `_barraEntrada` e virou o 1º filho do `Column(Expanded)` que envolve o `TextField`. Validado por render headless.
-- **V0.1.190 — respostas de 1 toque em COLUNA à direita + voz só do conteúdo:** (1) as respostas rápidas saíram da faixa horizontal LARGA acima da barra e viraram uma **coluna vertical encostada à direita** (uma abaixo da outra, alinhada com os botões), **SEM tocar na caixa de texto** (`_sugestoes`: `Align.centerLeft`+`Wrap` → `Column` com `crossAxisAlignment.end`, chips `maxLines:1` + `maxWidth:260`). (2) a **leitura por voz IGNORA os botões**: no streaming a voz corta no `[[` (início do `[[SUGESTOES]]`) e para de narrar dali (flag `_vozCortouSug`, resetada a cada envio) — `ChatActions.limpar` só removia `[[ACAO]]`; o `_semCarimbo` (toque no alto-falante) já removia SUGESTOES.
-- **V0.1.189 — botão de microfone AZUL (enviar + responder por voz via Gboard):** o "segurar" (STT nativo) morre nas pausas do usuário e recomeça/perde frases. Solução pedida: ditar pelo **mic do Gboard** (lida bem com pausas) e um **3º botão (mic azul `Color(0xFF3B82F6)`)** na coluna da direita da barra de entrada, **acima do Anexar**, que **envia o texto ditado e força a resposta FALADA** (`_modoAudio = true; _enviar()` — espelha o enviar normal, que é `_modoAudio=false`). Reusa todo o caminho de voz existente (streaming fala em `_vozParag`). Fotos/anexo/segurar intactos.
-- **V0.1.188 — "Previsão do tempo" ganhou SEÇÃO própria em Configurações:** na V0.1.187 o toggle ficou enterrado no fim da seção **"Backup"** e o usuário não achou. Agora é uma **seção própria "Previsão do tempo"** (ícone de nuvem) na lista de Configurações, visível de cara (entre "Barra de ferramentas" e "Nuvem"). Só reorganização de UI no `_ConfigSheet`; o agendamento (`LembretesService`/servidor) não mudou.
-- **V0.1.187 — previsão do tempo diária às 6:15 (exceto domingo):** notificação local com a previsão de **Lajeado** — mín/máx, chuva do dia (janela início–fim) e chuva dos próximos 3 dias em mm. **Servidor:** `tempo.py` (`mensagens_notif`; passou a pedir `precipitation` horário p/ as janelas) + `GET /tempo_notif` autenticado (`app.py`), reusando o Open-Meteo. **App:** ao abrir, `ChatService.buscarTempoNotif()` + `LembretesService.agendarPrevisaoTempo()` reagenda os **alarmes locais exatos** das próximas **3 manhãs úteis** (conteúdo fresco a cada app-open; sem FCM/push/background). **Canal + ícone próprios** (`tempo_v1` + `ic_tempo` nuvem), distintos do lembrete rápido (📁). Toggle em Configurações → "Previsão do tempo (6:15)". Precisa do login (token do dono).
-- **V0.1.186 — chat da Muse selecionável + botões na bolha; fix criar caixinha com busca ativa:** (1) a resposta da Muse virou `SelectableText` (segurar seleciona PARTE do texto); a linha de voz ganhou **Copiar tudo**, **Regerar** (ícone distinto do replay) e **Salvar nos Estudos**. A SUA mensagem mantém o menu de segurar. (2) criar caixinha com a lupa ativa limpa a busca (`projeto_screen._adicionar`) → a nova caixinha aparece (antes era filtrada e só surgia ao fechar a lupa).
-- **V0.1.185 — "Respira + brilho" 2× mais rápida:** `MuseRespira` (topo da lista de conversas) teve a duração 3200→1600 ms (dobro da velocidade), a pedido do usuário. Só esse ajuste.
-- **V0.1.184 — Muse ANIMADA (escolha do usuário):** o mascote ganhou vida (`lib/muse_blob.dart`). (1) **Topo da lista de conversas = "Respira + brilho" (sempre):** `MuseRespira` — escala pulsando devagar (1.0↔1.06, 3,2 s) + o anel neon pulsando (BoxShadow no acento do tema). (2) **Botão de enviar = "Pula" (só enquanto pensa):** `MusePula` dá pulinhos com squash/stretch (TweenSequence: translateY + scaleY, origem no pé) enquanto `_enviando`; ocioso fica estático, gravando vira vermelho + mic. Substituiu a ampulheta — o pulo É o indicador de "processando". O botão perdeu o degradê/clip (Clip.none p/ o pulo não ser cortado). Ambas respeitam `MediaQuery.disableAnimations` (reduzir movimento) e usam `AnimatedBuilder` (child cacheado, leve). Prévia aprovada via Artifact. `dart analyze lib`: sem erros novos.
-- **V0.1.183 — 🐛 mensagem antiga reaparece na VOLTA à tela (display) — a causa que faltava:** o bug da V0.1.182 voltou, mas só **ao SAIR da conversa logo após enviar e VOLTAR antes da resposta chegar** (ficar na tela não reproduz; e a RESPOSTA vinha certa → o modelo recebeu o histórico certo). Era render/leitura, não ordenação do envio. **Causa:** o `ChatScreen.dispose` salva o `_conv` e pode se CRUZAR com o `anexarIa` (resposta em background), deixando o disco fora de ordem; e — o pulo do gato — **`ChatStore.listar()` (o caminho que a UI/`porId` usam) decodificava o disco mas NÃO reordenava as mensagens** (o sort da V0.1.182 ficou só no `_listarInterno`, usado pelos GRAVADORES). **Fix:** `listar()` E `_listarInterno()` agora reordenam as mensagens de cada conversa por `hora` (helper `_ordCrono`, estável; hora=0 legada no começo) — toda LEITURA sai cronológica, não importa como o disco ficou. Teste `chat_test.dart` ("LEITURA reordena conversa salva fora de ordem"). ⚠️ É fix de CLIENTE (display) → exige o APK novo; a defesa de servidor da V0.1.182 já fazia o MODELO ver certo (por isso a resposta vinha correta).
-- **V0.1.182 — 🐛 mensagem antiga reaparecendo como a ÚLTIMA (ordem do histórico):** uma mensagem de DIAS atrás (ex.: carimbo 25/10 07:03) aparecia DEPOIS das recentes e virava a "última" enviada ao modelo — que respondia a ela como se fosse atual (ex.: "Combinado. Até amanhã." colado numa msg velha). **Causa:** o merge do histórico LOCAL (`ChatStore._mesclarMensagens`) fazia a união ANEXANDO as mensagens extras no FIM (não cronológico); uma msg reinjetada (resposta nunca entregue, corte de 120, save defasado) ia parar no fim. O proxy **preserva** a ordem que o app manda (não reordena) — então o defeito era no app. **Fix:** o merge agora REORDENA a união por `hora` (sort estável; só se todas têm carimbo válido, p/ não bagunçar conversas legadas) — `chat_test.dart` cobre. **Defesa no servidor (sem depender do APK):** `app.py` (`_montar_contexto`) também reordena `body.messages` por `hora` antes de montar o histórico — some mesmo no APK já instalado. Testes: `chat_test.dart` ("merge NÃO deixa mensagem antiga no fim").
-- **V0.1.181 — ajustes do chat (fonte, barra, botão por modo, sugestões):** (1) **Status no topo:** fonte 13→14; "fala devagar" não escreve mais "Devagar" — vira só o **ícone de velocidade** ao lado (dentro do contorno). (2) **Atalho da Muse dentro do projeto** agora volta ao shell e abre a **ABA Muse** (com a barra inferior), em vez de empilhar a lista sem a barra — pontezinha `nav_bus.dart` (`abrirAbaMuse`) registrada pelo `HomeShell`. (3) **Barra inferior:** o rosto da Muse ficou **maior (32) e mais nítido** (`FilterQuality.high`; pílula 36px). (4) **Botão de enviar por MODO:** mostra o dot do modo atual (Calis/Geral/Projetos) em vez do rosto geral (`_modoAsset`); gravando=vermelho+mic, enviando=ampulheta. (5) **Respostas de 1 toque:** `_SUGESTOES` ganhou um EXEMPLO (few-shot) + um lembrete de RECÊNCIA no fim do bloco volátil do `app.py` (relógio) p/ o modelo emitir o bloco de forma mais consistente (a pipeline cliente/servidor estava correta; era adesão do modelo). `dart analyze lib`: sem erros novos.
-  - **Fallback determinístico das sugestões (servidor, sem APK novo):** reforçar o prompt NÃO bastou — o modelo emite o bloco nas 1ªs mensagens e esquece depois. Agora, no `app.py` (`/chat` e `/chat_stream`), em QUASE TODA resposta (não só quando fecha com pergunta; pula resumo, erro e respostas <15 chars) o servidor **gera as 2 opções numa chamada curta e dedicada** (`_gerar_sugestoes`/`_com_sugestoes`; prompt focado só nisso, que o modelo obedece 100%) e anexa o bloco quando o modelo não emitiu — responde à pergunta OU dá continuações naturais (concordar/pedir detalhe/mudar foco). Como é só servidor, **vale no APK já instalado** (o app só lê o bloco). Testado: afirmação sobre treino → "Entendi, faz sentido | Como aplico isso?".
-- **V0.1.180 — dot por MODO antes de cada conversa:** cada conversa na lista
-  (`ConversasScreen`) ganhou um dot/avatar do seu MODO — **Calis** (personagem
-  verde na barra fixa), **Geral** (azul com fones + balão) e **Projetos** (roxo
-  de óculos com laptop `</>`) — arte do usuário em `assets/muse/modo_<calis|geral|
-  projetos>.png` (recortados em círculo, 256px). Diferente do rosto geral da Muse
-  (por tema): aqui a cor é do MODO (verde/azul/roxo), para identificar o modo de
-  cada conversa num relance. `leading` da `ListTile` via `_modoAsset(conv.preset)`.
-- **V0.1.179 — ajustes finos do chat (Muse no lugar certo):** (1) **Lista de conversas:** removida a foto da Muse ao lado de cada conversa (fica só no cabeçalho "Muse Spark"). (2) **Atalho da Muse dentro do projeto** abre a LISTA de conversas (`ConversasScreen`), não a última conversa — a única forma de cair direto na última é o App Shortcut (segurar o ícone do app). (3) **Botão de enviar = o ROSTO da Muse** (a mascote vira o botão; gravando = vermelho+mic, enviando = ampulheta). (4) **Status no topo:** tirada a foto ao lado; a frase inteira cabe (`FittedBox`) e ganhou um **CONTORNO na cor do tema** (border em `app.fab`) em volta de "Modo • Tamanho • Modelo". (5) **Modelo e Tamanho ESCONDIDOS no menu ☰:** viraram 1 item cada ("Modelo: X" / "Tamanho: Y") que abre um seletor (bottom sheet) sob toque, em vez de ficarem expandidos. `dart analyze lib`: sem erros novos.
-- **V0.1.178 — rosto da Muse = a mascote (imagem) + anel neon por tema:** o `MuseBlob` deixou de ser o blob geométrico (CustomPainter) e passou a mostrar a **arte do usuário** — a personagem rosa de óculos com o tablet (`file_…png` na raiz) — como identidade da Muse na barra inferior, na lista de conversas, no título do chat e no atalho dentro do projeto. **Diferenciação por tema (ideia do usuário):** a IDENTIDADE (personagem rosa) é constante; o que muda é o **ANEL neon** (contorno), recolorido no acento de cada tema. Pipeline (fora do app): o anel azul embutido foi recolorido por HSV **só na banda do raio do anel** (preserva o glow premium; cinza dessaturado no Dark Game) e recortado em CÍRCULO (cantos transparentes → funciona no tema Claro), gerando 7 PNGs 256px em `assets/muse/muse_<tema>.png` (~110 KB cada). `MuseBlob` (`lib/muse_blob.dart`) virou `Image.asset` escolhendo o arquivo pelo `AppCores` atual, com `errorBuilder` de reserva (círculo no acento). Removidos os params `cor`/`halo` (asset é por tema). `dart analyze lib`: sem erros novos.
-- **V0.1.177 — topo do chat: status no título + nome da conversa no menu:** o banner "Modo • Tamanho • Modelo" (com o rosto da Muse) subiu para o **TÍTULO da AppBar** (no lugar do antigo nome da conversa) — o corpo da conversa começa direto, sem banner, ganhando espaço no topo. O **NOME da conversa** virou o **cabeçalho do menu ☰** (1º item, desabilitado), seguido de "Buscar na conversa", "Nova conversa", etc. `chat_screen.dart` (`build`/`_conversa`). `dart analyze lib`: sem erros novos.
-- **V0.1.176 — 🐛 CORRIDA no carregar() (perda de texto) + ajustes de UX:** (1) **⚠️ BUG GRAVE corrigido — perda de texto ao trocar de tema/uso:** `Storage.carregar()` não deduplicava chamadas CONCORRENTES. Desde a V0.1.173 a aba **Estudos** (`_EstudosTab`) chama `carregar()` no startup JUNTO com a `ProjetosScreen` — as duas rodavam o corpo em paralelo e criavam **listas internas SEPARADAS**; uma tela editava a lista A enquanto `salvar()` gravava a lista B → o texto digitado sumia (sintoma do usuário: trocou Terracota→Ônix e uma caixinha ficou vazia). Fix: `carregar()` agora compartilha um **future em voo** (`_carregamentoEmVoo`) — uma única leitura, uma única lista (invariante "mesma referência"). Teste de regressão em `backup_test.dart` (carga concorrente devolve a MESMA lista + edição persiste). (2) **Teclado não reabre sozinho** ao fechar o menu ☰/M tocando fora: `PopupMenuButton.onOpened` tira o foco da caixa (`FocusScope.unfocus`). (3) **Botão M (modo) com área de toque cheia:** o `PopupMenuButton` só capturava o tamanho do filho (a letrinha) — agora a área toda (48×48) é tocável; `_placaTopoMenu` largura 40→48. (4) **Mensagens da Muse mais largas** (maxWidth 0.82→0.9). (5) **Pílula de status** já subira na V0.1.175. (6) **Versão removida do topo** da home (ao lado de "Taskix") — já aparece em Configurações. `dart analyze lib`: sem erros novos; testes de proteção de dados + corrida verdes.
-- **V0.1.175 — ajustes do chat (pílula, sugestões, scrollbar) + blob no projeto:** (1) **Pílula de status mais no topo:** padding acima reduzido (8→2) + topo da lista 12→6 — menos espaço em branco no topo do chat. (2) **Respostas de 1 toque = no máximo 2** (`QuickReplies.maxOpcoes` 3→2) e prompt do servidor (`_SUGESTOES` no `app.py`, reiniciado) reforçado p/ a Muse emitir o bloco em TODO turno que fecha com pergunta (regra permanente, "exatamente 2"), não só na 1ª resposta. (3) **Scrollbar contido:** a lista de mensagens virou `Scrollbar(controller: _scroll, child: ListView)` (a barra fica DENTRO da área de conversa); removida a `Scrollbar(thumbVisibility: true)` do compositor, que ficava sempre visível e "vazava" flutuando sobre o fundo (a caixa ainda rola internamente até 10 linhas). (4) **Muse dentro do projeto = blob:** o botão da Muse na AppBar do `ProjetoScreen` (ao lado do título/"ver como pastas") virou o ROSTO da Muse (`MuseBlob`, tingido no acento), no lugar do glifo antigo (`_BotaoTopo` perdeu o modo `destaque`, sem uso). `dart analyze lib`: sem erros novos; testes QuickReplies ajustados (máx. 2).
-- **V0.1.174 — tema "Claro":** novo 7º tema (`Modo.luz`, rótulo **Claro**) com o visual dos mockups de redesenho que o usuário aprovou — fundo cinza-claro FRIO (#EEF1F6→#E6EBF2), cartões/caixinhas BRANCOS flutuando com sombra suave, texto quase-preto (#121418), acento AZUL (#2E6BFF), fonte sem serifa padrão do sistema (mesma linguagem da barra flutuante e da Muse). `AppCores.luz` (`cores.dart`) + `_temaLuz()` (`main.dart`, reusa `_temaClaroCalis`, roda em `ThemeMode.light`) + card BRANCO com sombra no home (`ehLuz` em `projetos_screen.dart`). ⚠️ O `name` do enum é **`luz`**, NÃO `claro` — `claro` é nome legado migrado p/ `azul` na carga; reaproveitá-lo faria o tema cair na migração. Os demais 6 temas seguem com suas cores (o `MuseBlob` já tinge no acento de cada um). Testes: `tema_test.dart` (7 temas; cada um constrói sem erro). `dart analyze lib`: sem erros novos.
-- **V0.1.173 — barra flutuante + Muse minimalista + blob por tema + respostas de 1 toque:** redesenho na linguagem "flutuante". (1) **Shell de navegação** (`lib/home_shell.dart`, `HomeShell`): barra inferior FLUTUANTE (contorno próprio, descola do fundo) com 3 destinos — **Projetos** · **Muse** (centro) · **Estudos** — num `IndexedStack`; abrir um projeto/conversa empilha rota cheia (a barra some, foco na tela) e o voltar traz a barra. `main.dart` passa a abrir no `HomeShell`. **Removida a prateleira** de acessos rápidos (`_AcessosRapidos`) e a função **Recentes** (inútil na prática) de `projetos_screen.dart` (`_recarregarRecentes` virou no-op; glifos da prateleira removidos). (2) **Aba Muse = LISTA primeiro** (`lib/chat/conversas_screen.dart`, `ConversasScreen`): tocar em "Muse" abre a lista de conversas; tocar numa conversa abre o chat; o **voltar ← do chat retorna à lista** (antes não existia). `ChatScreen` ganhou `conversaId`/`iniciarNova` (a lista escolhe a conversa; sem eles cai no legado "última conversa" do atalho do launcher). (3) **Topo do chat minimalista:** só **← (voltar p/ lista)**, **☰** (TUDO num botão: buscar, nova, resumo, renomear, relatório, modelo, tamanho, fala) e **M** (modo Calis/Projetos/Geral — mostra a inicial do modo atual, tingida no acento; toca e troca). A antiga folha "Conversas" (`_abrirHistorico`) e os botões soltos de busca/histórico/modo saíram. O banner virou uma **pílula flutuante** central com o rosto da Muse + "Modo • Tamanho • Modelo". (4) **Blob por tema** (`lib/muse_blob.dart`, `MuseBlob` — `CustomPainter`, FORA de `lib/chat/` p/ a barra usar sem puxar o chat): o rosto da Muse (esfera vítrea + "fones" + olhos) assume a cor de acento de CADA tema (`AppCores.fab`), como os glifos; sem asset novo. Usado na barra, na lista e na pílula. (5) **Respostas de 1 toque:** quando a Muse fecha com pergunta, o proxy emite `[[SUGESTOES: a | b | c]]` no fim (bloco estático no `app.py`, `_SUGESTOES`; só não-resumo); o app mostra como chips acima da caixa (`QuickReplies.extrair` em `chat_actions.dart`; stripping no `_semCarimbo`, pega bloco parcial no stream). Latência desprezível (vem no fim do streaming, sem chamada extra). (6) **`ProjetoScreen` ganhou `embutido`/`onVoltarNaRaiz`**: a aba Estudos embute o projeto reservado "Estudos" (modo pastas) com segurança — nunca sai da rota (voltar na pasta→grade; na grade→troca p/ aba Projetos), "Excluir" some, e os FABs ficam `heroTag: null` (evita colisão de Hero com um ProjetoScreen empilhado). Testes: `chat_actions_test.dart` (QuickReplies). `dart analyze lib`: sem erros (warnings/infos pré-existentes).
-- **V0.1.172 — "Feito" na notificação + alarmes que abrem a Muse perguntando + resumo semanal:** (1) **Botão "Feito ✓"** na notificação do lembrete (cancela e tira dos pendentes sem abrir o app; o 3º botão vira ele no lugar do "+24 h" — o backup semanal mantém os 3 snoozes e não tem Feito, p/ nunca matar a série; série recorrente nunca é cancelada pelo Feito). (2) **Alarmes inteligentes**: bloco de lembrete aceita `| abrir=coach|projetos|geral | dizer=<pergunta>` (proxy ensinado no `_ACAO`); tocar no corpo abre a Muse naquele modo e **envia a pergunta sozinha** (conversa nova; roteamento via pedido em prefs+notify, snooze preserva o payload). (3) **Resumo semanal** (servidor, sem APK): `resumo_semanal.py` (1x/semana, domingo 06–22h, estado por semana ISO) injeta o fechamento da semana (treinos, joelho se mencionado, leitura, foco seguinte) quando conecta com o assunto. Testes: `lembretes_muse_test.dart` (payload/Feito) + 3 de abrir/dizer no `chat_actions_test.dart` + `tests_resumo_semanal.py`.
-- **V0.1.171 — caixa da Muse não joga p/ o fim ao tocar/editar no meio:** `onTap` e
-  `onChanged` do TextField chamavam `_rolarCaixaFim()` incondicionalmente — tocar num
-  trecho no meio de mensagem longa (ou digitar nele) rolava a caixa até a última linha
-  e escondia o trecho. Agora o fim só é acompanhado quando o cursor está no fim
-  (`extentOffset >= text.length`, que é o caso do ditado e da digitação normal);
-  editar no meio deixa o scroll onde está (o próprio campo revela o cursor).
-  Regra registrada no comentário do `_rolarCaixaFim`.
-- **V0.1.170 — voltar dentro de pasta retorna à grade:** projeto aberto "em modo pastas"
-  (ex.: Estudos) ganhava `PopScope` na `ProjetoScreen`: o 1º voltar do sistema, estando
-  dentro de uma pasta, volta À GRADE de pastas — só o 2º voltar sai para a lista
-  (`canPop: _modoPastas || !modoPastasInicial || _saindo`; `_saindo` libera o pop real
-  da exclusão do projeto, senão o veto o seguraria). Sem `modoPastasInicial`, o voltar
-  sai direto como antes. Teste em `test/voltar_pastas_test.dart` (2 testes).
 - **Tempo em Lajeado/RS (servidor, sem APK novo):** novo `tempo.py` no proxy
   (Open-Meteo, sem chave): atual+máx do dia+chuva por turno (manhã/tarde/noite).
   Entra sob pergunta explícita (qualquer hora, com guarda anti-"tempo"=duração)
@@ -1886,85 +1241,14 @@ um `FloatingActionButton.small` à esquerda do "+"; migrado para a caixinha em V
   cita a fonte (Open-Meteo).
 - **Armazenamento:** a conversa atual é local (`chat_store.dart`, chave `taskix_chat_v1`) —
   **não** toca no `Storage` dos projetos nem na cadeia de proteção (REGRA DE OURO intacta).
+- **Regras do chat que valem hoje** (detalhe na versão citada, no `CHANGELOG.md`; outras correções do chat estão só lá):
+  - A voz on-device (sherpa) sintetiza num isolate, fora da thread da UI: na thread da UI, o app trava (ANR) ao ouvir (V0.1.146; `MUSE.md` §3).
+  - Erros do chat vão para o `Diagnostico` (buffer local); o menu ⋮ → "Relatório de erros" envia, compartilha ou limpa (V0.1.146).
+  - Ditado: o reconhecedor nativo morre numa pausa curta sem emitir `done`, e o reinício vem pelo erro (`_reabrirVoz`, guardando o parcial). Parcial vazio é ignorado e o resultado nunca encolhe o texto da caixa (V0.1.155 e V0.1.160; `MUSE.md` §6).
 
 ### 8.7 Histórico de decisões
 
-
-| Decisão | Motivo |
-|---|---|
-| **Padronização da documentação (2026-12-02; sem versão nova)** | AGENTS reorganizado na numeração fixa §0–§8 **só movendo texto** (tabela "§ antigo → § novo" no §0; o changelog `- **V0.1.N` ficou inteiro no §8.6 porque o `test/versao_test.dart` o lê); criados `CLAUDE.md`, `PROTOCOLO_VPS.md`, `README.md` real, as skills `publicar-taskix` e `muse-servidor` e o guarda `test/docs_padrao_test.dart`. Achados corrigidos no texto: o CI **não** roda `flutter test`; contagem real de testes 187 antes do guarda (o texto dizia 161/185). Nada de `lib/`, `android/`, workflow ou servidor foi alterado. |
-| **Previsão do tempo diária às 6:15 (V0.1.187)** | Pedido do usuário. Notificação local **todo dia exceto domingo** às **6:15** com a previsão de **Lajeado**: mín/máx, chuva do dia (janela início–fim, pelo `precipitation` horário) e chuva dos próximos 3 dias em mm. **Arquitetura (sem FCM/push nem background):** o SERVIDOR (`tempo.py`: `mensagens_notif` + novo `GET /tempo_notif` autenticado no `app.py`) gera as mensagens das próximas manhãs reusando o Open-Meteo; o APP, ao abrir, chama `ChatService.buscarTempoNotif()` e `LembretesService.agendarPrevisaoTempo()` reagenda os **alarmes locais exatos** das próximas **3 manhãs úteis** (conteúdo fresco a cada app-open; re-agenda no boot via init). **Canal + ícone próprios** (`tempo_v1` + `ic_tempo` nuvem) distintos do lembrete rápido (📁). Toggle em Configurações → "Previsão do tempo (6:15)". Precisa do login (token do dono) p/ o endpoint. |
-| **Chat da Muse: seleção de texto + botões na bolha (V0.1.186)** | Pedido do usuário. (1) A resposta da Muse virou **`SelectableText`** (no `_bolha`) → segurar seleciona uma PARTE do texto (antes o long-press abria o menu e só dava "copiar tudo"). A SUA mensagem segue com o menu de segurar (copiar/editar). (2) A linha de botões da bolha (antes Recomeçar-voz + Alto-falante) ganhou **Copiar tudo** (`Icons.copy_rounded`), **Regerar** (`Icons.autorenew_rounded`, só na última resposta, ícone DISTINTO do replay) e **Salvar nos Estudos** (`Icons.menu_book_outlined`), via helper `_acaoBolha` (vira `Wrap` p/ não estourar). `_regenerar`/`_copiar`/`_salvarNoEstudos` reusados do antigo menu (que agora só atende a bolha do usuário). |
-| **Fix: criar caixinha com busca ativa não aparecia (V0.1.186)** | O usuário pesquisava na lupa, tocava "+" e "nada acontecia" — a caixinha nova (vazia) era filtrada pelo termo e só surgia ao fechar a lupa. Fix em `projeto_screen._adicionar`: ao criar, se há busca ativa, limpa a busca (`_buscando=false` + `_ctrlBusca.clear()`) dentro do mesmo `setState` → a nova caixinha aparece e recebe foco. |
-| **Acessos rápidos: 3 caixinhas RECENTES / ASSISTENTE / ESTUDOS (V0.1.110)** | Pedido do usuário. Substituiu a prateleira rolante RECENTES por 3 caixinhas lado a lado, com título centralizado em cima (`_AcessosRapidos`). **RECENTES** abre DIRETO o último projeto (não mais uma prateleira de 5). **ASSISTENTE** abre a Muse — o antigo FAB de mensagem ao lado do "+" foi REMOVIDO. **ESTUDOS** abre o projeto reservado "Estudos" (cria se não existir) em MODO PASTAS (`modoPastasInicial`), onde o usuário cola trechos da Muse / resumos de vídeos (entra na busca global normal); a Muse ganhou "Salvar no Estudos" (segurar a bolha → menu) via `Storage.adicionarNotaEmProjeto`. A data do último envio à nuvem (antes na linha RECENTES) saiu da home. |
-| **FOCO + PRÓXIMOS: seções por cor e prioridade (V0.1.94)** | Evolução do "EM ABERTO" (V0.1.92) a pedido do usuário. A home agora tem 4 seções por PRIORIDADE: **FOCO** (topo, projetos principais) → **EM ANDAMENTO** → **PRÓXIMOS** (renomeia "EM ABERTO") → **OUTROS**. FOCO e PRÓXIMOS são dirigidos pela COR da pasta, cada um com sua cor configurável em Configurações → "Foco e Próximos" (padrão foco=amarelo, próximos=verde; "nenhuma" desliga; migra a antiga `cor_em_aberto_v1` → próximos). Classificação única `_secaoDoProjeto` (0=FOCO/1=ANDAMENTO/2=PRÓXIMOS/3=OUTROS): **FOCO vence** (checado 1º, mesmo se o projeto também estiver "em andamento"). As duas cores não podem colidir — a cor de um grupo fica bloqueada no seletor do outro (e `definirCorFoco/Proximos` limpa a outra se coincidir). Reorder segue confinado por seção (reusa `_grupoDoProjeto`+`_reordenarComSecoes`, agora com a seção do meio PRÓXIMOS limitada dos dois lados). Cabeçalhos FOCO/PRÓXIMOS na própria cor; o seletor de cor da pasta (long-press) mostra "amarelo = Foco · verde = Próximos". Coberto por `test/reorder_secoes_prioridade_test.dart`. |
-| **Senha de projeto + lembrete semanal de backup + atalho "Nova nota" (V0.1.93)** | Três pedidos do usuário. (1) **Senha de projeto:** no "Editar pasta" (long-press) há "Proteger com senha" / "Remover senha"; projeto trancado pede a senha ao abrir (`_liberarAbertura`), some do conteúdo da busca global (o nome ainda aparece; abrir pede senha) e mostra 🔒 no cartão. **Decisão-chave:** é TRANCA DE CONVENIÊNCIA — guarda só o SHA-256 salgado (`seguranca.dart`), NÃO criptografa o conteúdo. Motivo: a REGRA DE OURO é *nunca perder conteúdo* — criptografar + esquecer a senha = perda permanente; com hash, esquecer só impede abrir pela tela, o conteúdo segue no backup/export (recuperável). Remover a senha EXIGE a senha atual (senão long-press burlaria). (2) **Lembrete semanal de backup:** toggle + dia/hora nas Configurações → Backup; agenda uma notificação local RECORRENTE (`matchDateTimeComponents: dayOfWeekAndTime`, id fixo `900001`) só para LEMBRAR de salvar — NÃO faz backup sozinho (a nuvem segue 100% manual). (3) **Atalho "Nova nota":** `quick_actions` — segurar o ícone do app abre o projeto "Notas rápidas" (cria se não existir) já com uma caixinha nova focada (`ProjetoScreen.adicionarAoAbrir`). |
-| **Seção "EM ABERTO" por cor + arrastar caixinha p/ excluir (V0.1.92)** | Pedido do usuário. (1) **EM ABERTO:** nas Configurações escolhe-se uma cor de pasta; na tela inicial os projetos (não em andamento) nessa cor viram a seção "EM ABERTO · N" (contagem = projetos naquela cor), entre "EM ANDAMENTO" e "OUTROS". Cor guardada em `TemaController.corEmAberto` (SharedPreferences `cor_em_aberto_v1`); null = recurso desligado. Para não duplicar lógica (histórico de bugs de reorder com seções — V0.1.68/69/70), a montagem das seções e a classificação viraram helpers ÚNICOS `_linhasComSecoes` + `_grupoDoProjeto`, usados tanto na exibição quanto no `_reordenarComSecoes` (generalizado p/ 3 grupos; o `ini` recua até a borda e o `dest` faz clamp, então cada seção fica contida mesmo sendo a do MEIO, limitada por cabeçalho dos dois lados). Cabeçalho EM ABERTO pintado com a cor escolhida. Coberto por `test/reorder_tres_secoes_test.dart`. (2) **Arrastar caixinha p/ a esquerda = excluir** (com Desfazer, reusa `_excluir`): mesmo padrão dos cartões de projeto na home — `Dismissible` (`endToStart`) como widget de topo do item (carrega a key do reorderable); o reorder segue vindo do pino interno (`ReorderableDragStartListener`), então os dois gestos coexistem (padrão já provado na home). |
-| **Fix do logo: sombreado atrás das molas (V0.1.91)** | O usuário notou uma névoa/brilho do neon subindo por trás dos "arames"/molas do topo (acima da borda do quadro), sobre o preto. Limpei essa faixa superior (`assets/icono.png` via PIL: acima de `y≈0.15h`, pixels de fundo com brilho `<56` → preto, com **transição suave** perto da borda do quadro p/ não criar emenda dura; molas e quadro intactos). Regenerei `icono_titulo.png` (trim) e os ícones do launcher. Validado por antes/depois. |
-| **Novo logo Taskix (V0.1.90)** | Usuário enviou uma arte nova (TX neon em bloco de notas). Substituiu `assets/icono.png` (fonte do ícone do app — `flutter_launcher_icons` regenerado, mipmaps commitados pois o CI não roda o gerador) e criou `assets/icono_titulo.png` (badge recortado, sem a margem preta) para o logo ao lado do título "Taskix" (AppBar 24px + empty-state 56px, `projetos_screen.dart`). |
-| **"+" rola até a caixinha nova (V0.1.90)** | Com muitas caixinhas, a nova nascia fora da viewport; como a `ReorderableListView` é LAZY, o item nem era construído → o `focarNoFim()` no post-frame achava `currentState==null` (nem focava nem rolava). Fix: `ScrollController` POR ABA (`_scrollAbas`, o TabBarView tem uma lista por aba → controller único daria conflito) + `_revelarNota` rola até `maxScrollExtent` em passos (a lista lazy cresce o extent a cada rolagem) e só então foca. |
-| JSON local em vez de Firebase | Simplicidade, offline-first, sem custo |
-| 7 temas (Azul/Escuro/Dark Game/Bege/Terracota/Ônix/Claro) | Preferência do usuário; Bege e Claro são claros, os demais escuros |
-| Tema Claude Code (terminal) com JetBrains Mono | Escolha do usuário: preto-quente + terracota + fonte mono, cartões como linhas de 1px |
-| Prateleira "Recentes" (5 projetos) na página principal | Ideia do usuário (prateleira rolante) aplicada aos projetos mais recentes |
-| Seções "EM ANDAMENTO"/"OUTROS" na lista de projetos | Ideia do usuário: o marcador de em andamento vira agrupamento; arrastar só dentro da seção |
-| **Arrastar pasta PARA BAIXO consertado (V0.1.68)** | `onReorderItem` (Flutter 3.44.7) já entrega `newIndex` ajustado; o antigo `if (newIndex > oldIndex) newIndex--` ajustava de novo → todo move para baixo caía em `newIndex == oldIndex` e virava no-op (só subir funcionava). Removido o ajuste em `_reordenarComSecoes`. Não toca em Storage/dados. |
-| **Reorder na seção EM ANDAMENTO consertado (V0.1.69)** | Cartão (60px) mais alto que o cabeçalho da próxima seção (30px): ao soltar no fim da seção, o SDK devolve o índice do CABEÇALHO seguinte → o `if (newIndex > fim) return` rejeitava e a pasta voltava. Travava TODO reorder da seção EM ANDAMENTO (seguida por cabeçalho); OUTROS (última, sem cabeçalho) funcionava. Fix: removido o early-return, o `dest.clamp` mantém a pasta na própria seção. Validado com arraste real: `test/reorder_secoes_test.dart` (7 testes). |
-| **CAUSA RAIZ do reorder com seções (V0.1.70)** | `_reordenarComSecoes` fazia `_projetos = [..]` (reatribuía p/ lista nova), quebrando o vínculo com a lista INTERNA do Storage (`_projetos` é a mesma referência que `carregar()` devolve). Resultado: `salvar()` gravava a ordem antiga e o `notifyListeners()`→`_aoMudarStorage` revertia a tela → com um projeto EM ANDAMENTO, as pastas de OUTROS "não saíam do lugar". Fix: mutar no lugar (`_projetos..clear()..addAll(...)`), como o `_reordenar` plano já fazia. Regra: reorder/edição nunca reatribui `_projetos`. Teste do widget REAL: `test/reorder_real_screen_test.dart`. |
-| Densidade Confortável/Compacto nas Configurações | Ideia do usuário: mais conteúdo por tela, valendo para lista e caixinhas |
-| Data do último envio à nuvem na linha "RECENTES" | Pedido do usuário: saber quando o backup na nuvem foi feito |
-| Keystore fixa (não debug) | Evitar conflito de assinatura entre builds |
-| Release `v0.1.0` sobrescrita | Evitar cota de artifacts do GitHub |
-| `LinhasNumeradas` age só ao crescer texto | Impede que backspace recrie números |
-| Maiúscula com debounce 2s | Não quebrar digitação por voz |
-| Abas Tarefas/Ideias | Separar tarefas de ideias futuras |
-| `dart:io` em vez de `http` | Não adicionar dependência extra |
-| Sem `jumpTo` da lista durante a rolagem do usuário | Era o "tremor" ao rolar a página com uma caixinha focada |
-| Derramar controladores no modelo ao perder foco/fechar | Texto em composição da IME não se perde ao sair rápido |
-| Nuvem 100% manual (por botão), sem sync automático | Auto-apply da nuvem trocava os objetos do modelo durante a digitação → perda de texto / caixinha excluída voltando (V0.1.24) |
-| Reabrir o teclado ao voltar de outro app (unfocus+refocus) | Android fecha a conexão de IME mas mantém o foco → teclado não reabria sozinho (V0.1.37) |
-| Undo multi-nível por movimento (pausa / troca de sentido) | Digitar não criava ponto de desfazer e o undo só voltava 1 movimento (V0.1.37) |
-| **Reabrir teclado com ATRASO (180/480ms) + flag `_tinhaFocoAoParar`** | O `postFrame` da V0.1.37 era cedo demais (janela ainda sem foco do sistema) → teclado seguia sem reabrir (V0.1.38) |
-| **`scrollPadding` (rola a PÁGINA) no lugar da trava de altura por timers** | A rolagem INTERNA da caixinha fazia o Flutter achar o cursor visível → cursor atrás do "+"; toda a maquinaria de altura (V0.1.36/37) era frágil e era origem do "tremor"/"cursor no meio" (V0.1.38) |
-| **Menu de seleção ACIMA (padrão) no lugar de forçado abaixo** | Abaixo cobria as alças de arrastar → não dava para selecionar várias palavras (V0.1.38) |
-| **Nome visível → "Taskix" (V0.1.42)** | Pedido do usuário; só o nome exibido (título + launcher + MaterialApp.title), o pacote/código seguem `adm_projetos` |
-| **Ordem dos botões da barra configurável (V0.1.42)** | Pedido do usuário; `BarraController` + `OrdemBarraScreen` (arrastar), uma ordem para todas as caixinhas |
-| **Esconder teclado solta o foco (V0.1.42)** | O teclado "saía e voltava"; `didChangeMetrics` faz unfocus ao fechar (só `resumed`, para não brigar com a reabertura ao voltar de app) |
-| **`_linhaDoCursor` sem recuo (V0.1.42)** | Criar to-do/numerar numa 2ª linha vazia caía na 1ª linha; agora fica na linha exata do cursor |
-| **Destaque de busca via `BuscaController.buildTextSpan` (V0.1.42)** | O `CustomPaint` (`_GrifoBuscaPainter`) marcava a palavra/linha errada; no layout do texto o destaque nunca desalinha |
-| **Lupa da tela inicial vira busca GLOBAL (V0.1.42)** | Pedido do usuário: achar qualquer palavra em Tarefas/Ideias de qualquer projeto e ir até a caixinha |
-| **ConfigSheet com `showDragHandle` (V0.1.42)** | Não dava para fechar arrastando (o scroll do conteúdo engolia o gesto) |
-| **Quadradinhos ☐/☑ maiores (V0.1.52)** | Pedido do usuário; `BuscaController.buildTextSpan` amplia o glifo (fontSize×1.3, height compensado p/ a linha não crescer) e a faixa de toque vai a 48px |
-| **Quadradinho maior REVERTIDO (V0.1.53)** | A V0.1.52 quebrou a digitação nas linhas de to-do no aparelho do usuário (Enter duplicava, palavra gigante na 2ª linha); revertido ao original — a lição: NÃO desenhar o glifo ☐/☑ com estilo próprio no buildTextSpan, o TextField deixa de renderizar o texto corretamente com IME |
-| **ConfigSheet: Tema nasce fechado (V0.1.52)** | Pedido do usuário; nenhuma seção abre sozinha — todas esperam o toque na flechinha |
-| **Caixinha do tema Claude um pouco mais clara (V0.1.42)** | Pedido do usuário; interior `#161617→#1E1E20` e barra `#111213→#18181A`, cada tom em separado |
-| **ConfigSheet `isScrollControlled` + 90% (V0.1.54)** | Pedido do usuário: a folha ficava baixa e a seção Nuvem, ao expandir, caía fora do visível; agora usa até 90% da tela e rola com folga |
-| **Teclado: unfocus debitado 320ms (V0.1.54)** | Pedido do usuário ("teclado pisca/desliga sozinho digitando"); teclados reportam altura 0 passageira ao trocar de layout — o unfocus imediato fechava o teclado no meio da digitação. Debounce com re-checagem + reabertura sem duplo-show |
-| **Lembretes com notificação — sininho (V0.1.54)** | Pedido do usuário: lembrete rápido em 3 toques; `flutter_local_notifications`, alarme EXATO via `USE_EXACT_ALARM` (sem prompt), lista de pendentes p/ cancelar |
-| **Checkbox maior — MANTIDO como está (V0.1.54)** | Mesma família da V0.1.52 (buildTextSpan) re-quebraria o IME; teste headless não pega. Apresentado ao usuário, que optou por NÃO mexer no tamanho. Rota segura futura: só aumentar quando NÃO focado |
-| **Botões de snooze na notificação (V0.1.55)** | Pedido do usuário: reprogramar (30 min·2 h·24 h) direto no aviso, sem escrever de novo; `AndroidNotificationAction` + handler de background `@pragma('vm:entry-point')` que reagenda com o app fechado. Android mostra até ~3 botões → escolhidos 3 |
-| **Folha de lembrete: useSafeArea + subida suave (V0.1.55)** | Pedido do usuário: a folha subia por baixo da barra de status e "travava" ao subir. `useSafeArea:true` + `maxHeight 92%`; foco do campo com atraso (~280ms) + `AnimatedPadding` no lugar de `autofocus`+`Padding` |
-| **Limpeza de artefatos + reescrita de histórico (V0.1.55)** | Pedido do usuário (autorizado): caches locais da VPS (~191 MB), runs antigos do GitHub Actions e `git filter-branch` p/ remover o `app-release.apk` de 51 MB do histórico (force-push). O `.gitignore` já barra o APK; a regra continua: NUNCA commitar `app-release.apk` |
-| **Folha de lembrete: fluidez revista (V0.1.56)** | O foco atrasado + `AnimatedPadding` da V0.1.55 deram "dois estágios + travadinha". Revertido p/ SEM autofocus + `Padding` simples (segue o teclado 1:1); teclado só abre ao tocar no campo |
-| **Snooze aparece nos agendados: `reload()` (V0.1.56)** | O snooze grava a lista noutro isolate; sem `SharedPreferences.reload()` o app mostrava cache velho e o lembrete reprogramado sumia da lista |
-| **Notificação: som/tela bloqueada/conteúdo/atraso (V0.1.57)** | Canal novo `lembretes_v2` (max+som — o Android congela o canal antigo), `BigTextStyle` (mostra o texto), `visibility.public` (tela bloqueada), arredonda o disparo ao minuto (fim do "~1 min atrasado") e `SCHEDULE_EXACT_ALARM` (Android 12/Doze). Entrega com app morto pode depender do OEM (bateria) |
-| **Teclado "minimizar 2×" (V0.1.57)** | A correção de maiúscula reabria o teclado num campo ainda focado ao esconder; agora só corrige com o teclado à vista + cancela o debounce ao fechar |
-| **NUNCA mandar desinstalar p/ atualizar (incidente 2026-08-22)** | Sugeri desinstalar antes da V0.1.57 (p/ recriar o canal de notificação). A reinstalação restaurou um **auto-backup ANTIGO do Android** e o usuário perdeu o conteúdo recente. Update in-place preserva tudo; canal novo/permissões aplicam in-place. **Sempre instalar por cima.** |
-| **Restaurar de texto colado (V0.1.58)** | Resposta ao incidente: recuperar projetos a partir do texto do "Copiar backup" (o único backup que o usuário tinha). `projetosDeBackupColado` + `RestaurarTextoScreen`. Lição maior: o app precisa de backup MENOS escondido (ver §8.8) |
-| **"Copiar backup" lossless + erro real do login (V0.1.59)** | Pedido do usuário: copiar deve preservar caixinhas/comentários/links → bloco JSON completo anexado (`marcadorBackupJson`). E `_entrarGoogle` passou a mostrar o ERRO REAL (antes engolia como "Firebase não configurado"). **Diagnóstico:** o SHA-1 do keystore de release BATE com o registrado no `google-services.json` → a falha do login Google é server-side (provedor Google no Console / consent), não assinatura |
-| **Restaurar separa caixinhas por linha em branco (V0.1.60)** | Pedido do usuário ("organizado por pasta e caixinha separadas"). O texto antigo do "Copiar backup" não delimita caixinhas → `caixinhas()` divide cada aba nos espaços em branco. |
-| **Login Google NATIVO (V0.1.61)** | O `signInWithProvider` (fluxo web Generic IDP) dava "Failed to generate/retrieve public encryption key" mesmo com SHA-1 **e** SHA-256 registrados. Trocado para `google_sign_in` (`signInWithCredential`), que usa o SHA-1 nativo e não passa pelo fluxo web problemático |
-| **APK versionado na release (V0.1.62)** | Erro "Generic IDP" persistia mesmo após a V0.1.61 porque o usuário reinstalava um APK em CACHE (mesmo nome `app-release.apk`). CI passou a publicar `taskix-v<versao>.apk` (nome distinto por versão) — download sempre fresco |
-| **Teclado `unfocus` imediato (V0.1.63)** | O debounce da V0.1.57 fazia o teclado "voltar a subir" (minimizar 2-3× com o cursor no fim). Voltou a soltar o foco na hora, guardado por composição IME. Notificação: config já é max+som+public+exact; misses raros (1/10) e sem-som em testes rápidos = OEM/Doze/rate-limit, não código → orientar liberar bateria |
-| **Teclado no desbloqueio facial — escada + `_retomando` (V0.1.83)** | Face unlock mandava `inactive` com o teclado ainda aberto → `_tinhaFocoAoParar` armava e, ao `resumed`, o `bottom >0→0` atrasado caía já `resumed` e o `unfocus` imediato derrubava o teclado no meio do `TextInput.show` (flicker "subiu e baixou"). Fix: janela `_retomando` que suprime o `unfocus` durante a escada 220/520/900; a escada só mostra o teclado se `bottom == 0` e usa `Timer` cancelável (evita reaberturas sobrepostas do keyguard). `unfocus`+`refocus` síncrono removido (era no-op de `FocusManager`). |
-| **`ic_notif` no manifesto + "Outro" sem reticências (V0.1.67)** | Notificações quebraram (`invalid_icon`): o `ic_notif` da V0.1.65 era removido no build release (usado só por string em runtime) → referenciado no manifesto p/ manter no APK. E o chip "Outro" perdeu o ícone `more_horiz` (parecia "…Outro") e a linha dos tempos virou `Wrap` (cabe sem rolar) |
-| **Caixinha limpa + cor da pasta (V0.1.76)** | Nova caixinha em Tarefas não inicia mais com `1- ` (limpa; numeração só ao tocar no botão). Pasta: segurar abre leque de 7 cores (azul/amarelo/vermelho/verde/roxo/marrom/bege) + sem cor; `Projeto.cor` guardada; em andamento sobrepõe com `fab` do tema e volta à cor ao desmarcar. Barra de 4px via `ClipRRect+Stack` (evita `borderRadius` em `Border` não-uniforme). |
-| **Editar pasta por segurar — sem lápis na linha (V0.1.84)** | Segurar a pasta abre folha "Editar pasta" com campo de nome (TextField + botão ✓) + seletor de cor; o lápis `edit_outlined` saiu da linha da pasta (só restam arraste ⋮⋮ à esquerda e ✓ de andamento à direita). Folha com `isScrollControlled` + `viewInsets` para o teclado, cores aplicadas via `_definirCorPasta`. Cartão plano também virou `Material+InkWell` de card inteiro (antes só o texto tinha long-press). |
-| **Folha "Editar pasta" fecha ao salvar (V0.1.85)** | Toque no V do nome (ou Enter) e toque numa cor fecham a folha (`Navigator.pop`) para dar feedback e mostrar a pasta atualizada. Antes a folha ficava aberta e parecia que nada tinha acontecido. |
-| **Minimizar caixinha "•••" — 3 linhas (V0.1.86)** | Pedido do usuário: botão `more_horiz` minimiza a caixinha para as 3 primeiras linhas com reticências. Estado POR caixinha salvo no modelo (`Nota.minimizada`, JSON backward-compatible — escolha do usuário "lembrar sempre"); comentário esconde, títulos de links ficam. Busca ativa expande; ferramentas de edição expandem via `_garantirExpandida()`. |
-| **Dia da semana no resumo do tempo montado (V0.1.87)** | Pedido do usuário: no modo "monte o tempo (vai somando)" o resumo agora mostra a data completa com o dia da semana abreviado (ex.: "22/09 • 09:00 • Ter.") via `quandoComDiaSemana` (nome PT fixo, sem dependência nova). A lista AGENDADOS e a notificação seguem com o formato antigo (`_quando`). |
-| **Dia da semana por extenso (V0.1.88)** | O usuário viu no aparelho que as 3 infos não cabem lado a lado e pediu para NÃO abreviar: `quandoComDiaSemana` passou a devolver "Terça-feira" (etc.), quebrando para a 2ª linha quando preciso. Só mudou o rótulo do resumo do tempo montado. |
-| **Minimizada com barra oculta + botões no fim (V0.1.89)** | Pedido do usuário: o "•••" agora ESCONDE a barra de ferramentas e o fim da 3ª linha ganha os botões **copiar** (`copy_all_outlined`) e **"•••"** (expandir), no lugar das reticências. O texto é medido/cortado numa fronteira de palavra (`_textoPrevia`) para os botões caberem sem "…"; busca ativa segue expandindo. Botões compactos `_BotaoPrevia`; barra extraída para `_barraFerramentas` e renderizada só quando expandida. Teste novo em `minimizar_test.dart`. |
+As decisões já tomadas, com o motivo de cada uma, estão em [`docs/decisoes.md`](docs/decisoes.md). Antes de mudar algo já decidido (nuvem manual, layout, voz, backup), leia a linha da decisão.
 
 ### 8.8 Sugestões futuras (backlog de ideias)
 
