@@ -281,9 +281,13 @@ lib/
                          # do servidor ignora Doze/OEM: cria o canal `tempo_push_v1`,
                          # pega o token (firebase_messaging) e POSTa em
                          # `/registrar_push`; em 1º plano mostra notificação local.
-                         # Servidor envia às 6:15 (cron `enviar_tempo_push.py` no
-                         # proxy). Alarme local (lembretes.dart/refresh_madrugada)
-                         # fica como RESERVA. Chamado no main() (fire-and-forget).
+                         # Servidor enviava às 6:15 (cron `enviar_tempo_push.py` no
+                         # proxy); desligado desde 2026-12-10 a pedido do dono: a
+                         # linha está comentada no crontab do usuário `taskix`
+                         # (religar = tirar o comentário, só com "pode executar").
+                         # O código segue no app e no servidor. Alarme local
+                         # (lembretes.dart/refresh_madrugada) fica como RESERVA.
+                         # Chamado no main() (fire-and-forget).
 ```
 
 ### 8.3 Modelos de dados
@@ -1196,7 +1200,7 @@ um `FloatingActionButton.small` à esquerda do "+"; migrado para a caixinha em V
   SEMPRE do cabeçalho, nunca do histórico; (c) treino do dia SÓ pela tabela
   dia-da-semana→treino do resumo, nunca adivinhar. Proxy antigo ignora `hoje` sem quebrar.
 - **Conversa / projetos (V0.1.97):** no preset Conversa, o proxy injeta
-  `/opt/taskix-chat/projetos.md` — um resumo CURADO e compartilhável dos projetos do usuário —
+  `/opt/taskix-chat/conhecimento/projetos.md` — um resumo CURADO e compartilhável dos projetos do usuário —
   para a IA responder perguntas básicas sobre eles. ⚠️ **FLUXO:** ao shipar uma funcionalidade
   importante em QUALQUER projeto, atualizar esse arquivo (curado, **sem** segredos/chaves/infra/
   estratégias de trading — vai para o gateway externo). Ver memória `feedback_muse_chat_projetos_md`.
