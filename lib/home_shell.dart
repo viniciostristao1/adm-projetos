@@ -2,24 +2,15 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
-import 'chat/chat_config.dart';
-import 'chat/conversas_screen.dart';
 import 'cores.dart';
 import 'models.dart';
-import 'muse_blob.dart';
-import 'nav_bus.dart';
 import 'projeto_screen.dart';
 import 'projetos_screen.dart';
 import 'storage.dart';
 
-/// Casca do app (V0.1.173): três destinos numa BARRA FLUTUANTE inferior —
-/// **Projetos** · **Muse** (centro) · **Estudos**. Substitui a prateleira de
-/// acessos rápidos do topo. Abrir um projeto ou uma conversa empilha uma rota
-/// cheia (a barra some, foco na tela); voltar traz a barra.
-///
-/// A aba **Muse** só existe com a flag `CHAT` (`ChatConfig.habilitado`, const de
-/// compilação) — sem ela, a casca mostra só Projetos · Estudos, e o código do
-/// chat é removido pela árvore morta.
+/// Casca do app (V0.1.173): os destinos ficam numa BARRA FLUTUANTE inferior —
+/// **Projetos** · **Estudos** (a aba Muse saiu na V0.1.239). Abrir um projeto
+/// empilha uma rota cheia (a barra some, foco na tela); voltar traz a barra.
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
 
@@ -27,7 +18,7 @@ class HomeShell extends StatefulWidget {
   State<HomeShell> createState() => _HomeShellState();
 }
 
-enum _Aba { projetos, muse, estudos }
+enum _Aba { projetos, estudos }
 
 class _HomeShellState extends State<HomeShell> {
   int _i = 0;
@@ -37,38 +28,12 @@ class _HomeShellState extends State<HomeShell> {
   /// disparariam juntos e o gesto cairia em Projetos em vez da grade.
   final ValueNotifier<bool> _estudosNaRaiz = ValueNotifier<bool>(true);
 
-  List<_Aba> get _abas => [
-    _Aba.projetos,
-    if (ChatConfig.habilitado) _Aba.muse,
-    _Aba.estudos,
-  ];
-
-  @override
-  void initState() {
-    super.initState();
-    // Permite abrir a aba Muse (com a barra) de qualquer tela (ex.: atalho da
-    // Muse dentro de um projeto, que antes abria a lista SEM a barra). V0.1.181.
-    abrirAbaMuse = _abrirAbaMuse;
-    // Botão pasta no topo do chat: sai do chat e abre a aba Projetos.
-    abrirAbaProjetos = _abrirAbaProjetos;
-  }
+  static const List<_Aba> _abas = _Aba.values;
 
   @override
   void dispose() {
-    if (abrirAbaMuse == _abrirAbaMuse) abrirAbaMuse = null;
-    if (abrirAbaProjetos == _abrirAbaProjetos) abrirAbaProjetos = null;
     _estudosNaRaiz.dispose();
     super.dispose();
-  }
-
-  void _abrirAbaMuse() {
-    final i = _abas.indexOf(_Aba.muse);
-    if (i >= 0) _irPara(i);
-  }
-
-  void _abrirAbaProjetos() {
-    final i = _abas.indexOf(_Aba.projetos);
-    if (i >= 0) _irPara(i);
   }
 
   void _irPara(int i) {
@@ -80,12 +45,6 @@ class _HomeShellState extends State<HomeShell> {
     switch (aba) {
       case _Aba.projetos:
         return const ProjetosScreen();
-      case _Aba.muse:
-        // Guarda pela flag (além do filtro em _abas) p/ manter o chat removível
-        // pela árvore morta num build sem CHAT.
-        return ChatConfig.habilitado
-            ? const ConversasScreen()
-            : const SizedBox.shrink();
       case _Aba.estudos:
         return _EstudosTab(
           onVoltarNaRaiz: () => _irPara(0),
@@ -216,75 +175,21 @@ class _BarraFlutuante extends StatelessWidget {
     );
   }
 
-  /// Conteúdo da barra: com a aba Muse, o avatar vai NO MEIO da fileira, do
-  /// MESMO tamanho visual dos ícones e centralizado com eles (sem anel nem
-  /// destaque). Sem Muse (build sem CHAT), fileira simples com as abas que
-  /// houver. As fileiras esticam na altura (48dp+ de toque por item).
   Widget _conteudoBarra(
       BuildContext context, AppCores app, ColorScheme cs) {
-    final iMuse = abas.indexOf(_Aba.muse);
-    if (iMuse < 0) {
-      return Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (var i = 0; i < abas.length; i++)
-            Expanded(
-              child: _ItemBarra(
-                aba: abas[i],
-                selecionado: i == indice,
-                acento: app.fab,
-                inativo: cs.onSurfaceVariant,
-                onTap: () => onSelecionar(i),
-              ),
-            ),
-        ],
-      );
-    }
-    Widget lado(int i) => Expanded(
-          child: _ItemBarra(
-            aba: abas[i],
-            selecionado: i == indice,
-            acento: app.fab,
-            inativo: cs.onSurfaceVariant,
-            onTap: () => onSelecionar(i),
-          ),
-        );
-    // Rosto do MESMO tamanho visual dos ícones (30px, sem anel): o recorte
-    // do PNG segue proporcional (corta a borda do anel). O toque tem 48x48
-    // (padding invisível ao redor do rosto).
-    Widget muse() => Tooltip(
-          message: 'Muse Spark (assistente)',
-          child: SizedBox(
-            width: 64,
-            height: double.infinity,
-            child: Center(
-              child: GestureDetector(
-                onTap: () => onSelecionar(iMuse),
-                behavior: HitTestBehavior.opaque,
-                child: Container(
-                  padding: const EdgeInsets.all(9),
-                  decoration: const BoxDecoration(shape: BoxShape.circle),
-                  child: const SizedBox(
-                    width: 30,
-                    height: 30,
-                    child: ClipOval(
-                      child: OverflowBox(
-                        maxWidth: 38,
-                        maxHeight: 38,
-                        child: MuseBlob(size: 38),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        );
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (var i = 0; i < abas.length; i++)
-          if (i != iMuse) lado(i) else muse(),
+          Expanded(
+            child: _ItemBarra(
+              aba: abas[i],
+              selecionado: i == indice,
+              acento: app.fab,
+              inativo: cs.onSurfaceVariant,
+              onTap: () => onSelecionar(i),
+            ),
+          ),
       ],
     );
   }
@@ -307,28 +212,17 @@ class _ItemBarra extends StatelessWidget {
 
   String get _rotulo => switch (aba) {
     _Aba.projetos => 'Projetos',
-    _Aba.muse => 'Muse',
     _Aba.estudos => 'Estudos',
   };
 
   @override
   Widget build(BuildContext context) {
     final cor = selecionado ? acento : inativo;
-    Widget icone;
-    if (aba == _Aba.muse) {
-      // Rosto da Muse, um pouco maior e mais nítido; esmaece de leve quando a
-      // aba não está ativa. (V0.1.181)
-      icone = Opacity(
-        opacity: selecionado ? 1 : 0.8,
-        child: const MuseBlob(size: 32),
-      );
-    } else {
-      icone = Icon(
-        aba == _Aba.projetos ? Icons.folder_outlined : Icons.menu_book_outlined,
-        size: 26,
-        color: cor,
-      );
-    }
+    final icone = Icon(
+      aba == _Aba.projetos ? Icons.folder_outlined : Icons.menu_book_outlined,
+      size: 26,
+      color: cor,
+    );
     // Proposta 04 eleita (laboratório): só ícones, sem rótulo — o Tooltip
     // mantém o nome acessível. O InkWell preenche a célula inteira (52px de
     // altura) e a pílula tem 36px: sobram 8px em cima/embaixo, e cada aba
@@ -359,7 +253,7 @@ class _ItemBarra extends StatelessWidget {
 }
 
 /// Aba "Estudos": o projeto reservado "Estudos" embutido (modo pastas). Cria-o
-/// na 1ª vez. É onde o usuário cola resumos/mensagens da Muse.
+/// na 1ª vez. É onde o usuário guarda resumos e textos de estudo.
 class _EstudosTab extends StatefulWidget {
   const _EstudosTab({required this.onVoltarNaRaiz, required this.naRaiz});
   final VoidCallback onVoltarNaRaiz;

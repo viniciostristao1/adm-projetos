@@ -5,6 +5,8 @@ description: Muda a Muse (chat do Taskix) no servidor /opt/taskix-chat: pronúnc
 
 # Muse no servidor — Taskix
 
+> **Muse aposentada:** servidor desligado em 26/12/2026 e fora do app desde a V0.1.239. Este roteiro só serve se o dono a quiser de volta (`MUSE.md`).
+
 Fonte da verdade: `MUSE.md` (§1 arquitetura, §4 pronúncia, §7 conhecimento, §8 modos/modelo, §9 checklist) e `AGENTS.md` §6. **`/opt/taskix-chat` fica FORA da pasta do projeto e é produção** (a Muse fala com o usuário todo dia): esta skill é um roteiro com travas, não licença para editar à vontade. Se divergir do `MUSE.md`, vale o `MUSE.md` (e conserte esta skill).
 
 ## Portão

@@ -1,10 +1,7 @@
 import 'dart:convert';
 
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'chat/chat_config.dart';
 import 'versao.dart';
 
 /// Captura de FALHAS do app (erros não-tratados + falhas registradas à mão) num
@@ -12,8 +9,8 @@ import 'versao.dart';
 /// quando algo trava — e assim o desenvolvedor ver o que ocorreu.
 ///
 /// NÃO captura "ANR" (travamento da UI não é uma exceção Dart); para isso a cura
-/// é não bloquear a thread (ver `tts_ondevice.dart`). Captura exceções, erros de
-/// rede do Muse, e tudo que chegar aos handlers globais instalados no `main()`.
+/// é não bloquear a thread. Captura exceções e tudo que chegar aos handlers
+/// globais instalados no `main()`.
 class Diagnostico {
   static const _chave = 'taskix_diag_v1';
   static const _max = 40; // últimas N ocorrências
@@ -37,7 +34,7 @@ class Diagnostico {
     } catch (_) {}
   }
 
-  /// Registra uma ocorrência. `origem` ex.: 'muse', 'tts', 'flutter', 'zona'.
+  /// Registra uma ocorrência. `origem` ex.: 'flutter', 'zona'.
   /// Nunca lança (defensivo — é chamado de dentro de handlers de erro).
   static void registrar(String origem, Object erro, [StackTrace? st]) {
     try {
@@ -81,36 +78,5 @@ class Diagnostico {
       final p = await SharedPreferences.getInstance();
       await p.remove(_chave);
     } catch (_) {}
-  }
-
-  /// Envia o relatório ao proxy do Muse (`/report`) autenticado como o dono.
-  /// true se o servidor confirmou. Sem chat habilitado / sem login → false
-  /// (o usuário ainda pode COMPARTILHAR o texto por outro canal).
-  static Future<bool> enviar() async {
-    if (!ChatConfig.habilitado) return false;
-    final user = FirebaseAuth.instance.currentUser;
-    if (user == null) return false;
-    String token;
-    try {
-      token = (await user.getIdToken()) ?? '';
-    } catch (_) {
-      return false;
-    }
-    if (token.isEmpty) return false;
-    try {
-      final r = await http
-          .post(
-            Uri.parse('${ChatConfig.url}/report'),
-            headers: {
-              'content-type': 'application/json',
-              'Authorization': 'Bearer $token',
-            },
-            body: jsonEncode({'versao': appVersao, 'relatorio': texto()}),
-          )
-          .timeout(const Duration(seconds: 20));
-      return r.statusCode == 200;
-    } catch (_) {
-      return false;
-    }
   }
 }

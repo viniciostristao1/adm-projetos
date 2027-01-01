@@ -7,12 +7,10 @@ import 'package:flutter/services.dart';
 
 import 'barra_config.dart';
 import 'caixa3d.dart';
-import 'chat/chat_config.dart';
 import 'cores.dart';
-import 'muse_blob.dart';
-import 'nav_bus.dart';
 import 'editor.dart';
 import 'models.dart';
+import 'ponte.dart';
 import 'ocr.dart';
 import 'pdf_export.dart';
 import 'storage.dart';
@@ -226,6 +224,7 @@ class _ProjetoScreenState extends State<ProjetoScreen>
     super.initState();
     _tabCtrl = TabController(
         length: _qtdAbas, vsync: this, initialIndex: widget.abaInicial.clamp(0, _qtdAbas - 1));
+    ponteMudouNotas.addListener(_aoMudarPelaPonte);
     // Vindo da busca global: já abre com a busca ativa (texto destacado) e
     // rola até a caixinha encontrada.
     final termo = widget.termoInicial?.trim() ?? '';
@@ -288,8 +287,13 @@ class _ProjetoScreenState extends State<ProjetoScreen>
     }
   }
 
+  void _aoMudarPelaPonte() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void dispose() {
+    ponteMudouNotas.removeListener(_aoMudarPelaPonte);
     _tabCtrl.dispose();
     _ctrlBusca.dispose();
     _focoBusca.dispose();
@@ -801,29 +805,6 @@ class _ProjetoScreenState extends State<ProjetoScreen>
                 style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
               ),
             ),
-            // Atalho para o Muse de dentro do projeto (só com o recurso ligado):
-            // o ROSTO da Muse (blob) tingido no acento do tema (V0.1.175).
-            if (ChatConfig.habilitado)
-              Tooltip(
-                message: 'Muse Spark (assistente)',
-                child: Material(
-                  type: MaterialType.transparency,
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(10),
-                    // Volta ao shell e abre a ABA Muse (com a barra inferior) —
-                    // antes empilhava a lista SEM a barra. (V0.1.181)
-                    onTap: () {
-                      Navigator.of(context).popUntil((r) => r.isFirst);
-                      abrirAbaMuse?.call();
-                    },
-                    child: const SizedBox(
-                      width: 44,
-                      height: 40,
-                      child: Center(child: MuseBlob(size: 30)),
-                    ),
-                  ),
-                ),
-              ),
             // Demais: GHOST (desenho em branco/texto da UI, sem caixa).
             _BotaoTopo(
               icone: _modoPastas ? Icons.view_agenda_outlined : Icons.folder_outlined,

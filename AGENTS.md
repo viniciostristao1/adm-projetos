@@ -8,7 +8,7 @@
 
 1. **Este `AGENTS.md` inteiro** (§0 a §8) — principalmente a **REGRA DE OURO** do §1.
 2. O topo do [`APRENDIZADOS.md`](APRENDIZADOS.md) (as ~5 entradas mais novas): erros e correções recentes, para não repetir.
-3. [`MUSE.md`](MUSE.md) — se for mexer na Muse (chat, voz, pronúncia, conhecimento): mudar a Muse quase sempre envolve **dois lados** (app + proxy na VPS).
+3. [`MUSE.md`](MUSE.md) — só se o dono pedir a Muse de volta: o chat saiu do app na V0.1.239 e o servidor está desligado.
 4. [`PROTOCOLO_VPS.md`](PROTOCOLO_VPS.md) — como rodar `analyze`/testes sem derrubar a VPS compartilhada.
 5. O código da área (`lib/…`; mapa no §8.2). Antes de mexer numa área, procure no [`CHANGELOG.md`](CHANGELOG.md) as entradas dela (pelo nome do arquivo, da tela ou da função): várias correções e comportamentos estão descritos só lá.
 
@@ -21,7 +21,8 @@
 | `IMPOSSIVEL.md` (criar no primeiro caso) | o que se tentou e não deu, com o motivo; ler antes de propor algo novo |
 | `CLAUDE.md` | lembrete curto carregado pelo Claude Code; aponta para cá |
 | `README.md` | vitrine curta (o que é + link do APK) |
-| `MUSE.md` | guia da Muse: arquitetura app×proxy, voz, pronúncia (2 lugares), conhecimento, modos, modelo |
+| `MUSE.md` | história da Muse (chat de IA), fora do app desde a V0.1.239 |
+| [`ponte/LEIA-ME.md`](ponte/LEIA-ME.md) | ponte com o chat do Claude: como funciona, comandos, instalação |
 | `PROTOCOLO_VPS.md` | limites da VPS e ordem dos comandos |
 | `ideias_botoes/` | mockups SVG de botões (referência de design; não é código) |
 
@@ -30,7 +31,8 @@
 | Skill | Por que existe | Quando usar | Como operar | Fonte da verdade |
 |---|---|---|---|---|
 | [`publicar-taskix`](.claude/skills/publicar-taskix/SKILL.md) | a versão vive em 3 lugares (`pubspec`, `lib/versao.dart` gerado e a entrada `- **V0.1.N` do `CHANGELOG.md`) e já houve dessincronia (V0.1.163); o link certo é o do APK versionado | ao terminar uma mudança aprovada no app ("publica", "manda o APK", "solta a versão") | checagens, bump nos 3 lugares, push, CI, conferir o asset, entregar o link | §4, §1 (REGRA DE OURO), `test/versao_test.dart`, `.github/workflows/build-apk.yml` |
-| [`muse-servidor`](.claude/skills/muse-servidor/SKILL.md) | a Muse mora em dois lados (app e `/opt/taskix-chat`, **fora desta pasta**); pronúncia vive em 2 dicionários e o serviço precisa reiniciar | corrigir pronúncia, mudar conhecimento (`conhecimento/*.md`), prompt/modo ou modelo da Muse no servidor | roteiro com cópia de segurança, os dois lados, `systemctl restart taskix-chat`, `/health`; **só com o "pode executar" do usuário, a cada vez** | `MUSE.md` §4, §7, §8 e §9 |
+| [`muse-servidor`](.claude/skills/muse-servidor/SKILL.md) | a Muse foi aposentada (servidor em 26/12/2026, app na V0.1.239); o roteiro fica para o caso de o dono a querer de volta | só para religar ou mudar o servidor da Muse | cópia de segurança, `systemctl`, `/health`; **só com o "pode executar" do dono** | `MUSE.md` |
+| [`ponte-taskix`](.claude/skills/ponte-taskix/SKILL.md) | o dono pede anotações e lembretes no chat | "anota no projeto X", "me lembra amanhã às 9", "que lembretes eu tenho?" | um comando por pedido; ele puxa a tela de Projetos para baixo; conferir `resultados` | `ponte/LEIA-ME.md` |
 
 ## 1. Regras de ouro
 
@@ -201,28 +203,29 @@ A cada publicação de APK:
 - [ ] Versão nos **três** lugares com o mesmo N (`pubspec`, `lib/versao.dart` gerado, entrada `- **V0.1.N` no topo do `CHANGELOG.md`) e commit + push **imediatos**.
 - [ ] Pedido do usuário para desfazer ou corrigir algo, ou erro novo: entrada no topo do [`APRENDIZADOS.md`](APRENDIZADOS.md) (causa, o que foi feito, como foi validado). Se for a 2ª ou 3ª entrada na mesma área em pouco tempo, falta teste ali: avise o usuário e crie o teste antes de seguir.
 - [ ] CI `completed success` e o asset `taskix-v0.1.N.apk` existe na release `v0.1.0`; **link versionado + número da versão enviados ao usuário**.
-- [ ] Nenhum segredo/dado pessoal no diff; nada fora de `/root/adm-projetos/` (Muse no servidor = skill `muse-servidor`).
+- [ ] Nenhum segredo/dado pessoal no diff; nada fora de `/root/adm-projetos/` (exceção: a cópia da ponte em `/opt/taskix-ponte`). Nunca no repositório: endereço com chave, `.env` da ponte, nome de projeto ou texto de nota do dono.
 - [ ] **Atualizar o §7 deste arquivo** (versão, nº de testes, pendências) e o §8 se a estrutura mudou.
 - [ ] `git status` limpo, nada de `flutter`/`dart` rodando.
 
 ## 6. Canal externo
 
 - **GitHub Releases (distribuição):** o CI publica na release fixa `v0.1.0` (sobrescreve a cada build) os assets `taskix-v<versão>.apk` (versionado, à prova de cache) e `app-release.apk` (nome fixo). Link ao usuário = o versionado (§4).
-- **Muse (proxy FastAPI)** em `/opt/taskix-chat/` (serviço systemd `taskix-chat`, porta 8092; `conhecimento/` e `app.py`): fora desta pasta e em produção — roteiro e travas na skill `muse-servidor` e no `MUSE.md`. A chave do gateway de IA (`oc_sk_…`) vive **só** no `.env` do servidor e **nunca** aparece em repositório, relatório ou resposta; o app não carrega segredo de IA (auth = login Firebase do usuário).
+- **Ponte com o chat (V0.1.239):** `ponte/` neste repositório; instalada em `/opt/taskix-ponte` (serviço `taskix-ponte`, porta 8097, rota `/tkx/*` no Caddy). O app só fala com ela quando o dono puxa a tela de Projetos para baixo. **O texto das notas não sai do aparelho.** Endereço e chave vivem só no `.env` do servidor e no celular. Detalhe: `ponte/LEIA-ME.md`.
+- **Muse:** aposentada. O servidor `/opt/taskix-chat` está desligado, com código e dados guardados; não mexer sem o dono pedir (`MUSE.md`).
 - **Firebase (nuvem):** **100% MANUAL por botão** (Configurações) desde a V0.1.24 — **NÃO re-introduzir sync automático** (causa histórica de perda de texto; detalhe no §8.6).
-- **Espelho no Claude:** aposentado em 2026-12-09 a pedido do dono (a pasta `/root/muse-claude/` foi apagada). Não há cópia para atualizar; o assistente pessoal dele no Claude Code tem contexto próprio e separado (`MUSE.md` §7).
 - **Assinatura:** keystore de upload fixa (secrets `KEYSTORE_BASE64`/`KEYSTORE_PASSWORD`); permite atualizar por cima sem desinstalar.
 
-## 7. Estado atual (conferido em 2026-12-02)
+## 7. Estado atual (conferido em 2027-01-01)
 
-- **Versão:** `pubspec.yaml` `0.1.238+238` = `lib/versao.dart` (`V0.1.238`) = Release *Latest* "Taskix v0.1.238" (tag fixa `v0.1.0`; assets `taskix-v0.1.232…238.apk` e `app-release.apk`). O link versionado `…/releases/download/v0.1.0/taskix-v0.1.238.apk` responde HTTP 200. Último CI: sucesso. Repositório **PÚBLICO**, `main` sincronizado, árvore limpa.
+- **Versão:** `pubspec.yaml` `0.1.239+239` = `lib/versao.dart` (`V0.1.239`); release de tag fixa `v0.1.0`, asset `taskix-v0.1.239.apk`. Repositório **PÚBLICO**.
 - **Layout:** a V0.1.238 **reverteu** o redesign da V0.1.237 (pílulas + dock + barra única + tema Nordic Azul, reprovado pelo usuário) e voltou exatamente ao layout da V0.1.236. Redesenho grande = preview + OK do usuário antes de publicar.
-- **Verificação:** `flutter analyze` → 14 avisos antigos, conferidos em 2026-12-11: 12 infos e 2 warnings (`lib/main.dart:100`, `_temaBase` não usado; `lib/projetos_screen.dart:919`, `!` sem efeito). Em 2026-12-02 o texto dizia "14 infos, nenhum warning". Não corrigidos: mexer em `lib/` gera versão nova; `flutter test -j 1` → **195 testes, todos verdes** (187 + 8 do guarda `docs_padrao_test`; o texto antigo dizia 161/185). **O CI não roda `analyze` nem `test`** (o texto antigo dizia que o `flutter test` falha o CI — não é verdade no workflow atual).
-- **Muse (servidor):** **aposentada em 2026-12-26** (decisão do dono): serviço `taskix-chat` desligado e fora da lista `agenda`; como religar está no topo do [`MUSE.md`](MUSE.md). O app ainda tem a aba Muse, que não responde; tirar a aba é mudança de app, não pedida.
+- **Verificação:** `flutter analyze` → 11 avisos antigos (9 infos e 2 warnings: `_temaBase` não usado em `lib/main.dart` e um `!` sem efeito em `lib/projetos_screen.dart`); `flutter test -j 1` → **153 testes, todos verdes**; `python3 ponte/testar.py` → 27 conferências. **O CI não roda `analyze` nem `test`.**
+- **V0.1.239:** a Muse saiu do app (aba, voz, previsão do tempo) e entrou a ponte com o chat do Claude. As conversas antigas da Muse continuam no aparelho e podem ser salvas em Configurações → Backup.
+- **Em aberto:** visual mais simples. Só com imagens e o OK do dono antes de mexer.
 - **Numeração antiga:** `lib/editor.dart:59` (comentário) ainda diz "ver AGENTS.md §6" — hoje o §6 é "Canal externo"; o assunto está no §8.6. **Não corrigido** por ser código; a tabela de equivalência está no topo do `CHANGELOG.md`.
 - **Documentação (2026-12-10, sem versão nova):** pela auditoria de prompt, o changelog saiu do §8.6 para o `CHANGELOG.md` e as decisões do §8.7 para `docs/decisoes.md`; a lista histórica de testes do §3 foi apagada; criado o `APRENDIZADOS.md`; o `test/versao_test.dart` passou a ler o `CHANGELOG.md`. O AGENTS caiu de 203 KB para cerca de 88 KB.
 - **Arquivos soltos na raiz:** 4 prints (`Screenshot_…`) e 4 imagens `file_…png` ficam versionados; não mexi.
-- **Não conferi:** o conteúdo de `/opt/taskix-chat/conhecimento/` e `app.py` (fora desta pasta); `.env` do servidor; estado da nuvem Firebase.
+- **Não conferi:** estado da nuvem Firebase.
 - **Fase:** uso real pelo usuário, que pede correções pontuais; a nuvem é manual por botão.
 
 ## 8. O projeto (referência)
@@ -249,8 +252,10 @@ App Android (Flutter) para **anotar ideias** em projetos, com listas numeradas, 
 ```
 lib/
 ├── main.dart            # Entry point + temas (Azul/Escuro/Dark Game/Bege/Terracota/Ônix) — abre no HomeShell
-├── home_shell.dart      # HomeShell (V0.1.173): barra inferior FLUTUANTE Projetos·Muse·Estudos (IndexedStack); aba Estudos embute o ProjetoScreen
-├── muse_blob.dart       # MuseBlob: rosto da Muse (IMAGEM em assets/muse/, V0.1.178) — personagem rosa; o ANEL neon muda por tema (asset escolhido via AppCores); FORA de lib/chat/ (barra usa sem puxar o chat)
+├── home_shell.dart      # HomeShell: barra inferior FLUTUANTE Projetos·Estudos (IndexedStack); aba Estudos embute o ProjetoScreen
+├── ponte.dart           # Ponte com o chat: busca pedidos, aplica só por acréscimo, confirma; regras puras testadas em ponte_test
+├── ponte_secao.dart     # Configurações → "Chat do Claude" (colar o código de conexão)
+├── limpeza_muse.dart    # Conversas antigas da Muse em .txt; apaga o modelo de voz que ela baixava
 ├── models.dart          # Nota, Projeto — serialização JSON
 ├── storage.dart         # Persistência local (singleton Storage) + exportarJson/substituir + recentes (últimos abertos) + backup .bak
 ├── tema.dart            # TemaController (ChangeNotifier) + enums Modo, ModoFonte e Densidade + corFoco/corProximos (cores das seções FOCO/PRÓXIMOS)
@@ -271,23 +276,7 @@ lib/
 │                        #   com notificação local do Android (item 5, V0.1.54)
 ├── versao.dart          # GERADO pelo CI a partir do `version:` do pubspec.yaml
 │                        # (`dart tool/gerar_versao.dart`) — NÃO editar à mão (ver §4)
-├── voz_config.dart      # VozController (velocidade 0.85–1.25 + voz dii/faber,
-│                        # `voz_velocidade_v1`/`voz_id_v1`) — seção "Voz da Muse"
-│                        # nas Configurações; "Fala devagar" por conversa (menu ⋮
-│                        # da Muse, `Conversa.falaDevagar` soma +0.16)
-└── push_tempo.dart      # PUSH da previsão do tempo (6:15) via FCM (V0.1.218) — o
-                         # alarme LOCAL das 6:15 não dispara em alguns Androids
-                         # (bug do caminho local; lembretes comuns funcionam). FCM
-                         # do servidor ignora Doze/OEM: cria o canal `tempo_push_v1`,
-                         # pega o token (firebase_messaging) e POSTa em
-                         # `/registrar_push`; em 1º plano mostra notificação local.
-                         # Servidor enviava às 6:15 (cron `enviar_tempo_push.py` no
-                         # proxy); desligado desde 2026-12-10 a pedido do dono: a
-                         # linha está comentada no crontab do usuário `taskix`
-                         # (religar = tirar o comentário, só com "pode executar").
-                         # O código segue no app e no servidor. Alarme local
-                         # (lembretes.dart/refresh_madrugada) fica como RESERVA.
-                         # Chamado no main() (fire-and-forget).
+└── diagnostico.dart     # Falhas do app num buffer local (Configurações → Backup → Relatório de falhas)
 ```
 
 ### 8.3 Modelos de dados
@@ -491,10 +480,9 @@ caixinhas (os temas planos renderizam o cartão do projeto com essa cor):
 
 
 > **V0.1.173 — HomeShell + barra flutuante:** o app abre no `HomeShell`
-> (`lib/home_shell.dart`), com uma **barra inferior FLUTUANTE** de 3 destinos —
-> **Projetos** (a `ProjetosScreen` abaixo) · **Muse** (centro → `ConversasScreen`,
-> a LISTA de conversas) · **Estudos** (o projeto reservado "Estudos" embutido em
-> modo pastas). Abrir um projeto ou uma conversa empilha uma rota CHEIA (a barra
+> (`lib/home_shell.dart`), com uma **barra inferior FLUTUANTE** de 2 destinos —
+> **Projetos** (a `ProjetosScreen` abaixo) · **Estudos** (o projeto reservado "Estudos"
+> embutido em modo pastas). Abrir um projeto empilha uma rota CHEIA (a barra
 > some); o voltar traz a barra. A antiga **prateleira** de acessos rápidos e a
 > função **Recentes** foram REMOVIDAS.
 
@@ -590,15 +578,10 @@ inferior com **contorno próprio** (flutua, não cola no fundo; sombra nos temas
 com relevo, borda 1px nos planos Terracota/Ônix) sobre um `IndexedStack`.
 - **Projetos** → `ProjetosScreen` (lista; sem a prateleira do topo). Abrir um
   projeto empilha `ProjetoScreen` em rota cheia (barra some; volta ao voltar).
-- **Muse** (centro, com o `MuseBlob`) → `ConversasScreen` (LISTA de conversas,
-  V0.1.173) — só com `ChatConfig.habilitado`. Tocar numa conversa abre o
-  `ChatScreen`; o voltar ← do chat retorna À LISTA. "Nova conversa" (✎) começa uma
-  limpa (`ChatScreen(iniciarNova: true)`).
 - **Estudos** → o projeto reservado "Estudos" (cria se não existir) EMBUTIDO
   (`ProjetoScreen(embutido: true, modoPastasInicial: true)`): nunca sai da rota
   (voltar na pasta→grade; na grade→troca p/ a aba Projetos via `onVoltarNaRaiz`),
-  "Excluir" some. É onde o usuário cola trechos da Muse / resumos (a Muse tem
-  "Salvar nos Estudos" como BOTÃO na bolha → `Storage.adicionarNotaEmProjeto`).
+  "Excluir" some. É onde o usuário cola resumos e trechos para estudar.
 - Voltar do sistema: fora de Projetos, volta p/ Projetos; nela, sai do app
   (PopScope do shell; a aba Estudos trata o seu próprio voltar).
 - Rastreio de "recentes" em `Storage` (`registrarAbertura`/`recentesIds`) ainda
@@ -1164,91 +1147,12 @@ O que vale hoje; a história versão a versão está no [`CHANGELOG.md`](CHANGEL
   copiar desliga as edições do salvamento e os dados "somem". `_aoMudarStorage`
   e `_abrirConfig` re-atribuem a referência, sem cópia.
 
-#### Chat com IA (V0.1.95) — módulo ISOLADO `lib/chat/`
-Janela de chat com uma IA (gateway **OpenCode Go**, modelo `muse-spark-1.3-contributor`
-com fallback) para discutir projetos; preset **Coach** = treinador do Calis Timer (vê o
-desempenho do usuário). Aberto pela caixinha **ASSISTENTE** dos acessos rápidos da home
-(ver `_AcessosRapidos`) — só aparece com o recurso ligado (flag `CHAT`). Até V0.1.109 era
-um `FloatingActionButton.small` à esquerda do "+"; migrado para a caixinha em V0.1.110.
-
-- **Separação (para um dia publicar na Play SEM o chat):** todo o chat vive em `lib/chat/`
-  (`chat_config`, `chat_models`, `chat_service`, `chat_store`, `chat_screen`). O resto do app
-  só o referencia em `projetos_screen.dart` (o botão), **atrás da flag** `ChatConfig.habilitado`.
-  A flag é de COMPILAÇÃO: `--dart-define=CHAT=true` + `--dart-define=TASKIX_CHAT_URL=...`.
-  Build sem esses defines = **sem chat** (botão nem existe; teste cobre isso em `chat_test.dart`).
-- **Segurança (a chave do OpenCode NUNCA vai no APK/repo):** o app fala com um **proxy na VPS**
-  (`/opt/taskix-chat/`, FastAPI, systemd, Caddy em `/taskix/*`) que guarda a chave. Auth = o
-  **ID token do Firebase** do usuário logado (reusa `SyncService.entrarComGoogle`); o proxy
-  valida o token (projeto `adm-projetos-f78e9`) e só aceita a conta do DONO (`OWNER_EMAILS`).
-  Repo pode ser público — o APK não tem segredo utilizável. `TASKIX_CHAT_URL` vai por secret do CI.
-- **Modo no título + capitalização (V0.1.96):** a AppBar mostra o modo ativo ("Chat · Conversa"
-  / "Chat · Coach Calis"); o campo de texto usa `TextCapitalization.sentences`; o proxy capitaliza
-  o início das frases da resposta da IA (`_cap_frases`).
-- **Coach / Calis Timer:** no preset Coach, o proxy lê o desempenho do usuário no Firestore do
-  projeto `calis-timer` (`users/{uid}`, SOMENTE leitura/GET) via service account e injeta um
-  resumo RICO no prompt: planos (séries×reps×carga), evolução da progressão por exercício,
-  check-ins por dia, conclusões e troféus, com um cabeçalho "como ler" (`calis_resumo.py`).
-  Depende de 1 passo manual (colocar `calis-timer-sa.json` na VPS); sem ele, o coach pede ao
-  usuário que descreva o treino (degradação graciosa). Detalhes no proxy: `calis_resumo.py`.
-- **Âncora de data (V0.1.186):** o app envia `hoje: {data, dia, amanha_data, amanha_dia}`
-  (`ancoraHoje()` em `chat_models.dart`) em `/chat` e `/chat_stream`. Motivo: a Muse
-  entrou em loop ("amanhã é domingo", trocando Peitoral Foco 1 por Bike) porque a data
-  vivia só no system-prompt e se perdia no histórico. Falta o patch do proxy
-  (`/opt/taskix-chat`): usar `hoje` p/ injetar "📌 Hoje é {dia}, {data}. Amanhã é
-  {amanha_dia}, {amanha_data}." colado na ÚLTIMA msg do usuário + regras duras: (a) nunca
-  discutir dia/data com o usuário — correção de data é aceita na hora; (b) "hoje/amanhã"
-  SEMPRE do cabeçalho, nunca do histórico; (c) treino do dia SÓ pela tabela
-  dia-da-semana→treino do resumo, nunca adivinhar. Proxy antigo ignora `hoje` sem quebrar.
-- **Conversa / projetos (V0.1.97):** no preset Conversa, o proxy injeta
-  `/opt/taskix-chat/conhecimento/projetos.md` — um resumo CURADO e compartilhável dos projetos do usuário —
-  para a IA responder perguntas básicas sobre eles. ⚠️ **FLUXO:** ao shipar uma funcionalidade
-  importante em QUALQUER projeto, atualizar esse arquivo (curado, **sem** segredos/chaves/infra/
-  estratégias de trading — vai para o gateway externo). Ver memória `feedback_muse_chat_projetos_md`.
-- **Capitalização (V0.1.97):** o que o usuário envia é forçado a começar cada frase com maiúscula
-  (`capitalizarFrases` em `chat_models.dart`); a resposta da IA também (no proxy, `_cap_frases`).
-- **Muse + histórico (V0.1.98):** o assistente se chama **Muse** (título "Muse · <modo>", botão
-  "Muse"). Histórico de conversas LOCAL (`Conversa` em `chat_models.dart`; `ChatStore` guarda
-  várias conversas na chave `taskix_muse_convs_v1`, migra a antiga `taskix_chat_v1`). Na AppBar:
-  ícone de histórico (abrir/apagar conversas), nova conversa, e o seletor de modo. Abre no modo
-  **Coach** por padrão. No proxy, o Coach é **proativo** (elogia ganhos, aponta estagnação com
-  "há N dias", sugere próximo foco, comenta empurrar×puxar) e o resumo traz "último recorde há Nd".
-- **3 modos + UX (V0.1.99):** presets **Coach Calis** · **Projetos** (injeta `projetos.md`) ·
-  **Geral** (neutro, sem contexto — pessoal/psicólogo; prompt com CVV 188 p/ crise). `ChatPreset`
-  renomeou `livre`→`projetos` (migração em `deId`). **Segurar a bolha copia a mensagem inteira**
-  (`Clipboard` + snackbar; `Text`, não `SelectableText`). O "pensando…" tem **contador
-  segundos.décimos** (`Timer` 100ms). Memória da conversa: o proxy envia as mensagens recentes
-  que cabem em `HISTORY_CHARS` (~24k chars).
-- **Busca na internet SOB DEMANDA (servidor, sem APK novo):** novo `busca_web.py` no proxy
-  (Tavily; chave `TAVILY_API_KEY` no `.env` do serviço — plano grátis 1.000 buscas/mês). Só
-  pesquisa quando o usuário PEDE na mensagem ("pesquise na internet…", "veja no site…",
-  "pesquisa pra mim…"); injeta um bloco datado "RESULTADOS DE BUSCA NA INTERNET" naquela
-  resposta (teto 5 resultados/~4.5k chars, cache de 12h por termo). Sem chave/falha = fica
-  desligada ou a IA avisa e segue com o que sabe. Fora do pedido, o Muse continua sem internet
-  (o `contexto_ia.md`/`INSTRUCOES.md` documentam). Custo: ~1 chamada HTTPS + bloco pequeno só
-  na resposta pesquisada.
-- **Novidade científica do dia (servidor, sem APK novo):** novo `novidade.py` — 1x/dia, só
-  entre 09–19h (Brasília), na 1ª mensagem da janela ainda sem novidade. Tópicos giram por
-  data (neurociência, hipertrofia, atividade física, sono… — editável em `TOPICOS`); títulos
-  já usados não repetem (estado em `/var/lib/taskix-chat/novidade.json`, escrita liberada via
-  `ReadWritePaths` no systemd). Bloco curto (~1,5k chars) manda encaixar só se couber no
-  assunto, senão citar de passagem. Custo: 1 busca Tavily/dia + bloco em 1 resposta/dia;
-  sem chave/falha/fora da janela = desligada sozinha. Testes em `tests_novidade.py`.
-- **Tempo em Lajeado/RS (servidor, sem APK novo):** novo `tempo.py` no proxy
-  (Open-Meteo, sem chave): atual+máx do dia+chuva por turno (manhã/tarde/noite).
-  Entra sob pergunta explícita (qualquer hora, com guarda anti-"tempo"=duração)
-  ou automático na 2ª msg da manhã (05–12h, 1x/dia). Cache 90 min + estado em
-  `/var/lib/taskix-chat/tempo.json`. Testes em `tests_tempo.py`.
-- **Placar do tempo (servidor, sem APK novo):** `tempo.py` salva o palpite do
-  dia dos 3 modelos (ECMWF/GFS/ICON) e apura o anterior (temp: menor erro na
-  máxima; chuva: mais turnos certos, >0,2 mm) contra o best_match. Placar
-  semanal vai às segundas e sob "qual modelo acertou mais?"; a Muse sempre
-  cita a fonte (Open-Meteo).
-- **Armazenamento:** a conversa atual é local (`chat_store.dart`, chave `taskix_chat_v1`) —
-  **não** toca no `Storage` dos projetos nem na cadeia de proteção (REGRA DE OURO intacta).
-- **Regras do chat que valem hoje** (detalhe na versão citada, no `CHANGELOG.md`; outras correções do chat estão só lá):
-  - A voz on-device (sherpa) sintetiza num isolate, fora da thread da UI: na thread da UI, o app trava (ANR) ao ouvir (V0.1.146; `MUSE.md` §3).
-  - Erros do chat vão para o `Diagnostico` (buffer local); o menu ⋮ → "Relatório de erros" envia, compartilha ou limpa (V0.1.146).
-  - Ditado: o reconhecedor nativo morre numa pausa curta sem emitir `done`, e o reinício vem pelo erro (`_reabrirVoz`, guardando o parcial). Parcial vazio é ignorado e o resultado nunca encolhe o texto da caixa (V0.1.155 e V0.1.160; `MUSE.md` §6).
+#### Ponte com o chat do Claude (V0.1.239) — `lib/ponte.dart`
+- **Quando roda:** só ao puxar a lista de Projetos para baixo. Sem código colado, um aviso diz onde ligar.
+- **O que aplica:** `nota_add`, `nota_desfazer`, `proj_add`, `lemb_add`, `lemb_cancelar`. Nada altera nem apaga o que o dono escreveu: a caixinha entra no **fim** da aba (como o "+"), e o desfazer só tira a que a ponte criou e ninguém mexeu (confere a digital do texto).
+- **Uma vez só:** cada pedido fica em `ponte_aplicados_v1` logo após aplicado; se a confirmação cair, não duplica.
+- **O que o chat vê** (`fotoParaChat`): nomes de projetos e abas, contagens e lembretes. Nunca o texto das notas (travado em `test/ponte_test.dart`). Ampliar isso é decisão do dono.
+- Pedido novo no app = subir `MINIMA` em `ponte/taskix.py`, para app antigo não perder o pedido.
 
 ### 8.7 Histórico de decisões
 

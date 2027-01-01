@@ -7,9 +7,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
-import 'refresh_madrugada.dart'
-    show armarRefreshMadrugada, calcularSlotsTempo, reservaTempoLocalAtiva;
-
 /// Dias da semana (1=segunda..7=domingo) p/ o rótulo de recorrência semanal.
 const List<String> _diasSem = [
   'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo'
@@ -66,39 +63,14 @@ void respostaNotificacaoBackground(NotificationResponse resposta) async {
     await LembretesService.concluirPorAcao(resposta);
     return;
   }
-  // Push da previsão: guarda a mensagem pronta da Muse p/ o cold start abrir a
-  // conversa já com a previsão (sem pergunta falsa, sem chamar a IA).
-  final previsao = LembretesService.textoPrevisaoDePayload(resposta.payload);
-  if (previsao != null && resposta.actionId == null) {
-    await LembretesService.salvarPrevisao(previsao);
-    return;
-  }
-  final pedido = LembretesService.pedidoMuseDePayload(resposta.payload);
-  // Toque no CORPO de alarme inteligente: guarda p/ o cold start abrir a Muse
-  // perguntando (botões de snooze caem no reagendar normal, sem abrir nada).
-  if (pedido != null && resposta.actionId == null) {
-    await LembretesService.salvarPedidoMuse(pedido.preset, pedido.pergunta);
-    return;
-  }
   await LembretesService.reagendarPorAcao(resposta);
 }
 
-/// Handler com o app VIVO: Feito conclui e atualiza a lista; toque no corpo
-/// de alarme inteligente avisa a UI p/ abrir a Muse perguntando; o resto é snooze.
+/// Handler com o app VIVO: Feito conclui e atualiza a lista; o resto é snooze.
 void _respostaNotificacaoForeground(NotificationResponse resposta) async {
   if (resposta.actionId == LembretesService.acaoFeitoId) {
     await LembretesService.concluirPorAcao(resposta);
     await LembretesService.instance.recarregar();
-    return;
-  }
-  final previsao = LembretesService.textoPrevisaoDePayload(resposta.payload);
-  if (previsao != null && resposta.actionId == null) {
-    LembretesService.instance.avisarPrevisao(previsao);
-    return;
-  }
-  final pedido = LembretesService.pedidoMuseDePayload(resposta.payload);
-  if (pedido != null && resposta.actionId == null) {
-    LembretesService.instance.avisarPedidoMuse(pedido.preset, pedido.pergunta);
     return;
   }
   await LembretesService.reagendarPorAcao(resposta);
@@ -180,29 +152,10 @@ class LembretesService extends ChangeNotifier {
   int get backupSemanalHora => _bkpHora;
   int get backupSemanalMin => _bkpMin;
 
-  // ===== Previsão do tempo (6:15, exceto domingo) =====
-  // Canal PRÓPRIO (ícone/nome distintos do lembrete rápido) + faixa de ids
-  // reservada (3 manhãs pré-agendadas; o conteúdo é reescrito a cada app-open).
-  static const String _canalTempoId = 'tempo_v1';
-  static const String _canalTempoNome = 'Previsão do tempo';
-  static const String _canalTempoDesc = 'Previsão de Lajeado às 6:15 (exceto domingo)';
-  static const int idTempoBase = 910000;
-  static const int tempoSlots = 3;
-  static const int tempoHora = 6;
-  static const int tempoMin = 15;
-  static const String chaveTempoAtivo = 'tempo_ativo_v1';
-
-  bool _tempoAtivo = false;
-  bool get previsaoTempoAtiva => _tempoAtivo;
-
-  static const AndroidNotificationChannel _canalTempo = AndroidNotificationChannel(
-    _canalTempoId,
-    _canalTempoNome,
-    description: _canalTempoDesc,
-    importance: Importance.high,
-    playSound: true,
-    enableVibration: true,
-  );
+  // A previsão do tempo (6:15) saiu na V0.1.239 junto com a Muse. Estes ids e
+  // canais eram dela: o `init()` cancela e apaga o que sobrou no aparelho.
+  static const List<int> _idsTempoAntigos = [910000, 910001, 910002];
+  static const List<String> _canaisTempoAntigos = ['tempo_v1', 'tempo_push_v1'];
 
   /// Botões de reprogramar que aparecem na notificação (id, rótulo, duração).
   /// O Android mostra até ~3 botões. Nos lembretes o 3º é o "Feito ✓" (concluir
@@ -314,10 +267,15 @@ class LembretesService extends ChangeNotifier {
           respostaNotificacaoBackground,
     );
     await _android?.createNotificationChannel(_canal);
-    await _android?.createNotificationChannel(_canalTempo);
     // Remove o canal antigo (importância high sem som garantido) para não
     // ficar duplicado nas configurações do Android.
     await _android?.deleteNotificationChannel(_canalIdAntigo);
+    for (final id in _idsTempoAntigos) {
+      await _plugin.cancel(id);
+    }
+    for (final c in _canaisTempoAntigos) {
+      await _android?.deleteNotificationChannel(c);
+    }
     await _carregarPendentes();
     await _carregarConfigBackup();
     _pronto = true;
@@ -337,7 +295,6 @@ class LembretesService extends ChangeNotifier {
       _bkpWeekday = prefs.getInt(_chaveBkpWeekday) ?? DateTime.sunday;
       _bkpHora = prefs.getInt(_chaveBkpHora) ?? 19;
       _bkpMin = prefs.getInt(_chaveBkpMin) ?? 0;
-      _tempoAtivo = prefs.getBool(chaveTempoAtivo) ?? false;
     } catch (_) {}
   }
 
@@ -403,108 +360,6 @@ class LembretesService extends ChangeNotifier {
     );
   }
 
-  // ===== Previsão do tempo: detalhes + agendamento =====
-
-  static NotificationDetails detalhesTempo(String titulo, String corpo) {
-    return NotificationDetails(
-      android: AndroidNotificationDetails(
-        _canalTempoId,
-        _canalTempoNome,
-        channelDescription: _canalTempoDesc,
-        importance: Importance.high,
-        priority: Priority.high,
-        visibility: NotificationVisibility.public,
-        category: AndroidNotificationCategory.status,
-        icon: 'ic_tempo',
-        styleInformation: BigTextStyleInformation(corpo,
-            contentTitle: titulo, summaryText: 'Tempo · Lajeado'),
-        ticker: titulo,
-        playSound: true,
-        enableVibration: true,
-        autoCancel: true,
-      ),
-      iOS: const DarwinNotificationDetails(
-          presentAlert: true, presentSound: true, presentBadge: false),
-    );
-  }
-
-  Future<void> _cancelarTempo() async {
-    for (var k = 0; k < tempoSlots; k++) {
-      await _plugin.cancel(idTempoBase + k);
-    }
-  }
-
-  /// Liga/desliga a previsão do tempo. Guarda a preferência + pede permissão;
-  /// quem BUSCA e agenda é o chamador (precisa de login/rede): ao ligar, chamar
-  /// [agendarPrevisaoTempo] com os dias do servidor; ao desligar já cancela aqui.
-  Future<bool> configurarPrevisaoTempo(bool ativo) async {
-    if (!_pronto) await init();
-    if (ativo && !await pedirPermissao()) return false;
-    _tempoAtivo = ativo;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(chaveTempoAtivo, ativo);
-    if (!ativo) await _cancelarTempo();
-    notifyListeners();
-    return true;
-  }
-
-  /// (Re)agenda as próximas 3 manhãs ÚTEIS (pula domingo) às 6:15 com o tempo de
-  /// cada dia. [dias] = lista do servidor (`{data 'AAAA-MM-DD', titulo, corpo}`).
-  /// Como o alarme local guarda o texto no agendamento, isto roda ao ABRIR o app
-  /// (conteúdo fresco) e ao ligar o toggle. No-op se desligado ou lista vazia
-  /// (mantém o que já estava agendado — ex.: sem rede no boot).
-  /// ⚠️ NUNCA apaga antes de conseguir agendar (V0.1.193): o `_cancelarTempo`
-  /// vinha ANTES do `zonedSchedule` — se o agendamento lançava (ex.: alarme
-  /// exato negado), os alarmes bons da noite anterior já tinham ido embora e o
-  /// dia amanhecia em silêncio total. Agora cada slot sobrescreve o antigo no
-  /// agendar (sucesso troca, falha em `try/catch` preserva) e só os slots
-  /// excedentes são cancelados — e só se ≥1 novo entrou. Os slots vêm de
-  /// `calcularSlotsTempo` (regra única com o refresh de madrugada).
-  Future<void> agendarPrevisaoTempo(List<Map<String, String>> dias) async {
-    if (!_pronto) await init();
-    // Reserva LOCAL desligada (V0.1.224): o push FCM é a fonte única — cancela
-    // qualquer notificação local de previsão (slots + alarme de madrugada) p/
-    // acabar com a DUPLICATA (push + local). Ver `reservaTempoLocalAtiva`.
-    if (!reservaTempoLocalAtiva) {
-      await _cancelarTempo();
-      try {
-        await armarRefreshMadrugada(); // com a flag off, apenas CANCELA o alarme
-      } catch (_) {}
-      return;
-    }
-    if (!_tempoAtivo || dias.isEmpty) return;
-    final agora = DateTime.now();
-    var ok = 0;
-    for (final s in calcularSlotsTempo(dias, agora)) {
-      final agendado = tz.TZDateTime.fromMillisecondsSinceEpoch(
-          tz.UTC, s.quandoLocal.millisecondsSinceEpoch);
-      try {
-        await _plugin.zonedSchedule(
-          idTempoBase + s.slot,
-          s.titulo,
-          s.corpo,
-          agendado,
-          detalhesTempo(s.titulo, s.corpo),
-          androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-        );
-        ok++;
-      } catch (_) {
-        break; // falha preserva os alarmes antigos no lugar
-      }
-    }
-    if (ok > 0) {
-      for (var k = ok; k < tempoSlots; k++) {
-        try {
-          await _plugin.cancel(idTempoBase + k);
-        } catch (_) {}
-      }
-    }
-    // Mantém a cadeia do refresh de madrugada viva (reagendar é idempotente).
-    try {
-      await armarRefreshMadrugada();
-    } catch (_) {}
-  }
-
   /// Pede a permissão de notificação (Android 13+). Retorna true se concedida
   /// (ou se não é aplicável). Chamado antes de agendar o primeiro lembrete.
   Future<bool> pedirPermissao() async {
@@ -517,12 +372,8 @@ class LembretesService extends ChangeNotifier {
   /// Agenda um lembrete para daqui a [daqui]. Com [recorrencia] 'diario'/'semanal'
   /// ele REPETE (mesma hora todo dia, ou mesmo dia-da-semana+hora) — a 1ª ocorrência
   /// é [daqui]. Retorna o [Lembrete] criado, ou null se a permissão foi negada.
-  /// Com [abrirMusePreset]+[abrirMusePergunta], tocar na notificação abre a Muse
-  /// na conversa daquele modo e já envia a pergunta (alarme inteligente).
   Future<Lembrete?> agendar(String texto, Duration daqui,
-      {String recorrencia = 'none',
-      String? abrirMusePreset,
-      String? abrirMusePergunta}) async {
+      {String recorrencia = 'none'}) async {
     if (!_pronto) await init();
     if (!await pedirPermissao()) return null;
 
@@ -539,10 +390,6 @@ class LembretesService extends ChangeNotifier {
             ? DateTimeComponents.dayOfWeekAndTime
             : null;
 
-    final pergunta = (abrirMusePergunta ?? '').trim();
-    final payload = (abrirMusePreset != null && pergunta.isNotEmpty)
-        ? payloadMuse(abrirMusePreset, pergunta)
-        : texto;
     final corpo = texto.isEmpty ? 'Toque para abrir o Taskix' : texto;
     await _plugin.zonedSchedule(
       id,
@@ -552,7 +399,7 @@ class LembretesService extends ChangeNotifier {
       _detalhes(texto),
       androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
       matchDateTimeComponents: match,
-      payload: payload,
+      payload: texto,
     );
 
     final l = Lembrete(id: id, texto: texto, quando: quando, recorrencia: recorrencia);
@@ -580,8 +427,7 @@ class LembretesService extends ChangeNotifier {
   /// Reagenda um lembrete quando o usuário toca num BOTÃO da notificação.
   /// ESTÁTICO e autossuficiente: roda tanto no app vivo quanto no isolate de
   /// background (app fechado). Ignora toques que não sejam um dos [_snoozes].
-  /// Snooze de alarme inteligente mantém o payload `muse:` (continua abrindo
-  /// a Muse) e usa o rótulo do lembrete como título.
+  /// Lembrete antigo criado pela Muse (payload `muse:`): o título vem da lista.
   static Future<void> reagendarPorAcao(NotificationResponse resposta) async {
     final dur = _duracaoDaAcao(resposta.actionId);
     if (dur == null) return; // toque no corpo, não num botão de snooze
@@ -607,11 +453,9 @@ class LembretesService extends ChangeNotifier {
     final id = prefs.getInt(_chaveProxId) ?? 1;
     await prefs.setInt(_chaveProxId, id + 1);
 
-    // Alarme inteligente: título = rótulo do lembrete, payload preservado.
     var titulo = payload;
-    final payloadNovo = payload;
-    final pedido = pedidoMuseDePayload(payload);
-    if (pedido != null) {
+    if (payload.startsWith(prefixoMuse)) {
+      titulo = '';
       try {
         final raw = prefs.getString(_chavePendentes);
         if (raw != null) {
@@ -634,7 +478,7 @@ class LembretesService extends ChangeNotifier {
       agendado,
       _detalhes(titulo),
       androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-      payload: payloadNovo,
+      payload: titulo,
     );
 
     // Atualiza a lista persistida: tira o lembrete que disparou, põe o novo.
@@ -653,123 +497,9 @@ class LembretesService extends ChangeNotifier {
     return null;
   }
 
-  // ===== Alarme inteligente: tocar abre a Muse e pergunta sozinho =====
-  // Payload `muse:<preset>:<pergunta>` (preset = coach|projetos|geral).
+  /// Payload dos "alarmes inteligentes" que a Muse criava (até a V0.1.238). Pode
+  /// haver lembrete assim já agendado no aparelho: o texto interno não aparece.
   static const String prefixoMuse = 'muse:';
-
-  /// Monta o payload de um alarme inteligente.
-  static String payloadMuse(String preset, String pergunta) =>
-      '$prefixoMuse${preset.trim()}:${pergunta.trim()}';
-
-  /// Presets válidos p/ abrir direto (o mesmo trio do menu de modo da Muse).
-  static const Set<String> presetsMuseValidos = {'coach', 'projetos', 'geral'};
-
-  /// Extrai (preset, pergunta) do payload; null se não for alarme inteligente.
-  static ({String preset, String pergunta})? pedidoMuseDePayload(String? payload) {
-    if (payload == null || !payload.startsWith(prefixoMuse)) return null;
-    final resto = payload.substring(prefixoMuse.length);
-    final i = resto.indexOf(':');
-    if (i < 0) return null;
-    final preset = resto.substring(0, i).trim();
-    final pergunta = resto.substring(i + 1).trim();
-    if (!presetsMuseValidos.contains(preset) || pergunta.isEmpty) return null;
-    return (preset: preset, pergunta: pergunta);
-  }
-
-  /// Pedido pendente p/ a Muse (alarme tocado): o app consome ao abrir/retomar.
-  /// Em disco p/ funcionar com o app fechado (isolate de background só escreve
-  /// prefs); em memória + notify p/ quando o app já está vivo.
-  static const String chavePedidoMuse = 'muse_pedido_v1';
-  ({String preset, String pergunta})? _pedidoMuse;
-  ({String preset, String pergunta})? get pedidoMusePendente => _pedidoMuse;
-
-  /// Avisa a UI de um pedido da Muse (alarme inteligente tocado com o app
-  /// vivo): a tela abre o chat e pergunta sozinho. Consumo único via
-  /// [pedidoMusePendente] (quem consome zera).
-  void avisarPedidoMuse(String preset, String pergunta) {
-    _pedidoMuse = (preset: preset, pergunta: pergunta);
-    notifyListeners();
-  }
-
-  /// Limpa o pedido pendente sem executar (ex.: Muse já aberta).
-  void descartarPedidoMuse() {
-    _pedidoMuse = null;
-  }
-
-  static Future<void> salvarPedidoMuse(String preset, String pergunta) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(chavePedidoMuse, payloadMuse(preset, pergunta));
-    } catch (_) {}
-  }
-
-  /// Lê e apaga o pedido (consumo único — tocar 2x não pergunta 2x).
-  static Future<({String preset, String pergunta})?> lerEConsumirPedidoMuse() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.reload();
-      final raw = prefs.getString(chavePedidoMuse);
-      if (raw == null) return null;
-      await prefs.remove(chavePedidoMuse);
-      return pedidoMuseDePayload(raw);
-    } catch (_) {
-      return null;
-    }
-  }
-
-  // ===== Abrir a Muse JÁ com a previsão pronta (push do tempo, V0.1.220) =====
-  // Diferente do "pedido Muse" (que faz uma PERGUNTA falsa e a IA RESPONDE pior
-  // que a notificação): aqui a Muse já ABRE com a previsão COMPLETA como mensagem
-  // DELA (sem chamar a IA), e o usuário segue o papo. O texto trafega em base64
-  // no payload da notificação (tem quebras de linha e ':'); no disco vai cru.
-  static const String prefixoPrevisao = 'previsao:';
-  static const String chavePrevisao = 'muse_previsao_v1';
-  String? _previsaoTexto;
-  String? get previsaoPendente => _previsaoTexto;
-
-  static String payloadPrevisao(String mensagemMuse) =>
-      '$prefixoPrevisao${base64.encode(utf8.encode(mensagemMuse))}';
-
-  static String? textoPrevisaoDePayload(String? payload) {
-    if (payload == null || !payload.startsWith(prefixoPrevisao)) return null;
-    try {
-      final t =
-          utf8.decode(base64.decode(payload.substring(prefixoPrevisao.length)))
-              .trim();
-      return t.isEmpty ? null : t;
-    } catch (_) {
-      return null;
-    }
-  }
-
-  /// Avisa a UI (app vivo) p/ abrir a Muse já com a previsão. Consumo único.
-  void avisarPrevisao(String mensagemMuse) {
-    _previsaoTexto = mensagemMuse;
-    notifyListeners();
-  }
-
-  void descartarPrevisao() => _previsaoTexto = null;
-
-  static Future<void> salvarPrevisao(String mensagemMuse) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(chavePrevisao, mensagemMuse);
-    } catch (_) {}
-  }
-
-  /// Lê e apaga a previsão pendente (consumo único — abrir 2x não semeia 2x).
-  static Future<String?> lerEConsumirPrevisao() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.reload();
-      final raw = prefs.getString(chavePrevisao);
-      if (raw == null) return null;
-      await prefs.remove(chavePrevisao);
-      return raw.trim().isEmpty ? null : raw;
-    } catch (_) {
-      return null;
-    }
-  }
 
   /// Conclui o lembrete direto na notificação (botão "Feito ✓"): cancela o
   /// alarme e tira dos pendentes, sem abrir o app. Série recorrente (backup
@@ -816,7 +546,9 @@ class LembretesService extends ChangeNotifier {
       // Poda os que já venceram desde a última sessão.
       final agora = DateTime.now();
       final antes = _pendentes.length;
-      _pendentes.removeWhere((l) => !l.quando.isAfter(agora));
+      // Os RECORRENTES ficam: continuam tocando, e sem eles na lista não havia
+      // como cancelar (até a V0.1.238 sumiam ao reabrir o app).
+      _pendentes.removeWhere((l) => !l.repetindo && !l.quando.isAfter(agora));
       if (_pendentes.length != antes) await _salvarPendentes();
     } catch (_) {}
   }

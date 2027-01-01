@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 0.1.238+238
+version: 0.1.239+239
 
 environment:
   sdk: ^3.12.2
@@ -51,21 +51,6 @@ dependencies:
   # "public encryption key"). Usa o SHA-1 já registrado.
   google_sign_in: ^6.2.1
   image_picker: ^1.1.2
-  # Cliente HTTP do chat (módulo lib/chat/ — proxy na VPS).
-  http: ^1.2.2
-  # Leitura em voz alta das respostas do Muse (TTS do aparelho).
-  flutter_tts: ^4.2.0
-  # Toca a voz neural (MP3) vinda do proxy (/tts); se falhar, cai no flutter_tts.
-  audioplayers: ^6.1.0
-  # Rolar até uma mensagem específica (busca dentro da conversa do Muse).
-  scroll_to_index: ^3.0.1
-  # TTS ON-DEVICE (voz da Muse no proprio celular, offline, sem o gargalo da VPS):
-  # sherpa-onnx roda o modelo Piper/VITS (dii) no Android; archive descompacta o .tar.bz2.
-  sherpa_onnx: ^1.13.8
-  archive: ^4.0.0
-  # Botão de gravação: reconhecimento de voz NATIVO do Android (motor do Google,
-  # mesmo do Gboard — instantâneo). Fala→texto no app, sem teclado, e envia ao soltar.
-  speech_to_text: ^7.0.0
   google_mlkit_text_recognition: ^0.14.0
   # Lembretes com notificação local (item 5) — agendados pelo AlarmManager do
   # próprio Android; não precisa de servidor.
@@ -76,8 +61,6 @@ dependencies:
   crypto: ^3.0.6
   # Atalho ao segurar o ícone do app (App Shortcut do Android): "Nova nota".
   quick_actions: ^1.1.0
-  android_alarm_manager_plus: ^5.1.2
-  firebase_messaging: ^16.0.0
 
 dev_dependencies:
   flutter_test:
@@ -105,7 +88,6 @@ flutter:
   assets:
     - assets/icono.png
     - assets/icono_titulo.png
-    - assets/muse/
 
   fonts:
     - family: Manrope

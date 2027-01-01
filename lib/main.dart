@@ -1,22 +1,18 @@
 import 'dart:async';
 import 'dart:ui' show PlatformDispatcher;
 
-import 'package:android_alarm_manager_plus/android_alarm_manager_plus.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
 import 'barra_config.dart';
-import 'chat/chat_config.dart';
-import 'chat/chat_store.dart';
 import 'cores.dart';
 import 'diagnostico.dart';
 import 'home_shell.dart';
 import 'lembretes.dart';
-import 'push_tempo.dart';
+import 'limpeza_muse.dart';
 import 'storage.dart';
 import 'sync_service.dart';
 import 'tema.dart';
-import 'voz_config.dart';
 
 Future<void> main() async {
   // Tudo dentro de uma zona guardada p/ capturar erros não-tratados (async
@@ -37,13 +33,9 @@ Future<void> main() async {
     };
     temaController.carregar();
     barraController.carregar();
-    vozController.carregar();
     // Salva na hora quando o app sai de primeiro plano (fechar/minimizar) —
     // garante que o texto recém-digitado não se perca.
     WidgetsBinding.instance.addObserver(_SalvadorDeVida());
-    // Pré-aquece o histórico do Muse CEDO (antes da 1ª tela) p/ a 1ª abertura do
-    // chat não piscar na tela de loading. Fire-and-forget; só com o chat ligado.
-    if (ChatConfig.habilitado) ChatStore.aquecer();
     // Firebase: se ainda não estiver configurado (sem google-services.json),
     // o app continua funcionando 100% local.
     try {
@@ -55,23 +47,10 @@ Future<void> main() async {
     // Lembretes (notificação local) — se falhar, o app segue sem o recurso.
     try {
       await LembretesService.instance.init();
-      // Motor do refresh de madrugada da previsão (alarme exato 05:30 que
-      // reescreve os 6:15 com dado fresco; auto-perpétuo a partir daqui).
-      try {
-        await AndroidAlarmManager.initialize();
-      } catch (e) {
-        debugPrint('AlarmManager indisponível: $e');
-      }
     } catch (e) {
       debugPrint('Lembretes indisponíveis: $e');
     }
-    // Push da previsão do tempo (6:15) vindo do servidor (FCM) — à prova de
-    // Doze/OEM. Primeiro consome (AWAIT) um toque que abriu o app a partir de
-    // MORTO, p/ a ProjetosScreen achar o pedido da Muse no disco já no initState.
-    await PushTempo.consumirToqueInicial();
-    // Resto (canal, token, listeners) fire-and-forget: faz rede, não trava o
-    // boot. Best-effort (nunca lança).
-    PushTempo.init();
+    apagarVozDaMuse(); // sem await: não atrasa a abertura
     runApp(const AdmProjetosApp());
   }, (error, stack) {
     Diagnostico.registrar('zona', error, stack);

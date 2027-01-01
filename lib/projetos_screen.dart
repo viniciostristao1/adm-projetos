@@ -10,45 +10,20 @@ import 'package:share_plus/share_plus.dart';
 
 import 'barra_config.dart';
 import 'caixa3d.dart';
-import 'chat/chat_config.dart';
-import 'chat/chat_screen.dart';
-import 'chat/chat_service.dart';
-import 'chat/chat_store.dart';
-import 'push_tempo.dart';
 import 'cores.dart';
+import 'diagnostico.dart';
 import 'editor.dart';
 import 'lembretes.dart';
+import 'limpeza_muse.dart';
 import 'models.dart';
+import 'ponte.dart';
+import 'ponte_secao.dart';
 import 'projeto_screen.dart';
 import 'seguranca.dart';
 import 'storage.dart';
 import 'sync_service.dart';
 import 'tema.dart';
 import 'versao.dart';
-import 'voz_config.dart';
-
-/// Busca a previsão do servidor (autenticado) e reagenda as próximas manhãs
-/// (6:15, exceto domingo). Silencioso: no-op se desligado, sem login ou sem
-/// rede (mantém o que já estava agendado). Chamado no `initState` da tela e ao
-/// ligar o toggle em Configurações.
-Future<void> sincronizarPrevisaoTempo() async {
-  try {
-    if (!LembretesService.instance.previsaoTempoAtiva) return;
-    if (!ChatConfig.habilitado) return;
-    final dias = await ChatService.buscarTempoNotif();
-    if (dias.isEmpty) return;
-    await LembretesService.instance.agendarPrevisaoTempo(dias);
-    // Mantém a conversa "Previsão do tempo" SEMPRE com a previsão de HOJE,
-    // anexando 1x/dia ao abrir o app (guarda de data no ChatStore). Assim ela
-    // nunca fica velha mesmo que o toque na notificação do push não funcione
-    // (o roteamento de toque do FCM em cold-start é instável). V0.1.223.
-    final hoje = dias.first; // [0] = hoje
-    final corpo = hoje['corpo'] ?? '';
-    if (corpo.isNotEmpty) {
-      await ChatStore.anexarPrevisao(PushTempo.montarMensagem(corpo));
-    }
-  } catch (_) {}
-}
 
 const Map<String, Color> mapaCoresPasta = {
   'azul': Color(0xFF3B82F6),
@@ -81,12 +56,8 @@ class _ProjetosScreenState extends State<ProjetosScreen> {
   final TextEditingController _ctrlBusca = TextEditingController();
   final FocusNode _focoBusca = FocusNode();
   bool _buscando = false;
-  // Anti-abertura-DUPLICADA pelos App Shortcuts (quick_actions): o handler da
-  // ação de lançamento pode disparar mais de uma vez no cold start, empilhando
-  // duas telas (sintoma: "voltar" exigia 2 toques e a conversa do Muse rolava de
-  // novo ao revelar a 2ª). `_museAberto` impede abrir um 2º Muse enquanto um já
-  // está aberto; a de-duplicação por tipo/tempo no handler cobre os dois atalhos.
-  bool _museAberto = false;
+  // Anti-abertura-DUPLICADA pelo atalho do ícone (quick_actions): a ação de
+  // lançamento pode disparar mais de uma vez no cold start, empilhando duas telas.
   String? _ultimoAtalhoTipo;
   DateTime _ultimoAtalhoEm = DateTime.fromMillisecondsSinceEpoch(0);
   static const String _projetoNotasRapidas = 'Notas rápidas';
@@ -107,23 +78,7 @@ class _ProjetosScreenState extends State<ProjetosScreen> {
     });
     // Quando a nuvem baixa dados, recarrega a lista.
     Storage.instance.addListener(_aoMudarStorage);
-    // Alarme inteligente: com o app vivo, o toque na notificação avisa aqui.
-    LembretesService.instance.addListener(_aoMudarLembrete);
-    // Com o app fechado, o toque grava o pedido em disco — consome no cold start.
-    LembretesService.lerEConsumirPedidoMuse().then((p) {
-      if (p != null && mounted) _abrirMuseComPergunta(p.preset, p.pergunta);
-    });
-    // Push do tempo tocado com o app FECHADO: abre a Muse já com a previsão.
-    LembretesService.lerEConsumirPrevisao().then((texto) {
-      if (texto != null && mounted) _abrirMusePrevisao(texto);
-    });
     _configurarAtalhos();
-    // Pré-aquece o histórico do Muse em 2º plano (inicializa o SharedPreferences
-    // + decodifica o histórico fora do caminho quente) p/ a 1ª abertura do chat
-    // não piscar ~1s na tela de loading. Só com o chat habilitado; ignora erro.
-    if (ChatConfig.habilitado) ChatStore.aquecer();
-    // Previsão do tempo: re-agenda as próximas manhãs (6:15) com conteúdo fresco.
-    sincronizarPrevisaoTempo();
   }
 
   /// Atalho ao segurar o ícone do app (App Shortcut): "Nova nota" cria uma
@@ -143,94 +98,13 @@ class _ProjetosScreenState extends State<ProjetosScreen> {
         _ultimoAtalhoTipo = tipo;
         _ultimoAtalhoEm = agora;
         if (tipo == 'nova_nota') _novaNotaRapida();
-        if (tipo == 'muse') _abrirMuse();
       });
       quickActions.setShortcutItems([
         const ShortcutItem(type: 'nova_nota', localizedTitle: 'Nova nota'),
-        // Atalho para o Muse (só com o chat habilitado).
-        if (ChatConfig.habilitado)
-          const ShortcutItem(type: 'muse', localizedTitle: 'Muse Spark'),
       ]);
     } catch (_) {
       // Sem atalhos (plataforma sem suporte) o app segue normal.
     }
-  }
-
-  /// Abre o Muse (na última conversa) — App Shortcut "Muse". Pós-frame p/ garantir
-  /// o Navigator pronto mesmo em cold start pelo atalho. Enquanto empurra, mostra
-  /// loading no lugar da lista (sem isso o usuário vê a pasta dos projetos por
-  /// 1-2s com o "fantasma" do chat por baixo — cold start + Push demoram).
-  void _abrirMuse() {
-    if (!ChatConfig.habilitado || _museAberto) return;
-    _museAberto = true; // trava já aqui (disparo duplo no MESMO frame)
-    if (mounted)
-      setState(() {}); // esconde a lista já neste frame (vira loading)
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (!mounted) {
-        _museAberto = false;
-        return;
-      }
-      await Navigator.of(
-        context,
-      ).push(MaterialPageRoute(builder: (_) => const ChatScreen()));
-      if (!mounted) return;
-      setState(() => _museAberto = false); // libera ao fechar (permite reabrir)
-    });
-  }
-
-  /// Abre a Muse com modo + pergunta prontos (alarme inteligente): a conversa
-  /// nova pergunta sozinha ao abrir. Se a Muse já estiver aberta, descarta o
-  /// pedido (não empilha 2 chats).
-  void _abrirMuseComPergunta(String presetId, String pergunta) {
-    if (!ChatConfig.habilitado || _museAberto) return;
-    _museAberto = true;
-    if (mounted) setState(() {});
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (!mounted) {
-        _museAberto = false;
-        return;
-      }
-      await Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) =>
-              ChatScreen(presetInicial: presetId, perguntaInicial: pergunta),
-        ),
-      );
-      if (!mounted) return;
-      setState(() => _museAberto = false);
-    });
-  }
-
-  /// Abre a Muse JÁ com a previsão pronta (toque no push do tempo): cria uma
-  /// conversa nova cuja 1ª mensagem é da MUSE com a previsão COMPLETA (sem
-  /// chamar a IA, sem pergunta falsa — a resposta não fica pior que a
-  /// notificação) e abre nela; o usuário segue o papo. Se a Muse já estiver
-  /// aberta, descarta (não empilha 2 chats).
-  void _abrirMusePrevisao(String mensagemMuse) {
-    if (!ChatConfig.habilitado || _museAberto) return;
-    _museAberto = true;
-    if (mounted) setState(() {});
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (!mounted) {
-        _museAberto = false;
-        return;
-      }
-      // Conversa DEDICADA (sempre a MESMA — não cria uma nova por dia): anexa a
-      // fala da Muse com a previsão e devolve o id p/ abrir.
-      String? convId;
-      try {
-        convId = await ChatStore.anexarPrevisao(mensagemMuse);
-      } catch (_) {}
-      if (!mounted) {
-        _museAberto = false;
-        return;
-      }
-      await Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => ChatScreen(conversaId: convId)),
-      );
-      if (!mounted) return;
-      setState(() => _museAberto = false);
-    });
   }
 
   /// Abre o projeto "Notas rápidas" (cria se não existir) já com uma caixinha
@@ -276,27 +150,9 @@ class _ProjetosScreenState extends State<ProjetosScreen> {
   @override
   void dispose() {
     Storage.instance.removeListener(_aoMudarStorage);
-    LembretesService.instance.removeListener(_aoMudarLembrete);
     _ctrlBusca.dispose();
     _focoBusca.dispose();
     super.dispose();
-  }
-
-  /// Alarme inteligente tocado com o app vivo: abre a Muse naquele modo e
-  /// pergunta sozinho. Consumo único (quem consome zera o pedido).
-  void _aoMudarLembrete() {
-    if (!mounted) return;
-    // Push do tempo tocado: abre a Muse já COM a previsão (prioridade).
-    final previsao = LembretesService.instance.previsaoPendente;
-    if (previsao != null) {
-      LembretesService.instance.descartarPrevisao();
-      _abrirMusePrevisao(previsao);
-      return;
-    }
-    final pedido = LembretesService.instance.pedidoMusePendente;
-    if (pedido == null) return;
-    LembretesService.instance.descartarPedidoMuse();
-    _abrirMuseComPergunta(pedido.preset, pedido.pergunta);
   }
 
   /// A prateleira "Recentes" foi removida na V0.1.173 (navegação foi para a barra
@@ -1429,8 +1285,6 @@ class _ProjetosScreenState extends State<ProjetosScreen> {
             ),
           ],
         ),
-        // O chat da Muse agora é aberto pela caixinha "ASSISTENTE" nos acessos
-        // rápidos da home (módulo `lib/chat/`, separável pela flag CHAT).
         // Padding p/ o FAB não ficar ATRÁS da barra flutuante externa: com o
         // `extendBody` do shell, o Scaffold interno é full-height (antes o corpo
         // terminava acima da barra). 78 = 64 da barra + 4 + 10 dos respiros.
@@ -1443,11 +1297,7 @@ class _ProjetosScreenState extends State<ProjetosScreen> {
             child: const Icon(Icons.add),
           ),
         ),
-        body: _museAberto
-            // Atalho "Muse Spark" (segurar o ícone): esconde a lista enquanto o
-            // ChatScreen empilha — sem isso aparece a pasta dos projetos + fantasma.
-            ? const Center(child: CircularProgressIndicator())
-            : Column(
+        body: Column(
                 children: [
                   if (_buscando)
                     Padding(
@@ -1471,9 +1321,6 @@ class _ProjetosScreenState extends State<ProjetosScreen> {
                         onChanged: (_) => setState(() {}),
                       ),
                     ),
-                  // Prateleira de acessos rápidos (Recentes · Assistente · Estudos)
-                  // removida na V0.1.173 — navegação migrou para a barra flutuante
-                  // inferior (Projetos · Muse · Estudos) no HomeShell.
                   Expanded(
                     child: Builder(
                       builder: (ctx) {
@@ -1494,7 +1341,16 @@ class _ProjetosScreenState extends State<ProjetosScreen> {
                         final app =
                             Theme.of(context).extension<AppCores>() ??
                             AppCores.azul;
-                        return ReorderableListView.builder(
+                        // Puxar para baixo busca o que o dono pediu no chat.
+                        return RefreshIndicator(
+                          onRefresh: () async {
+                            final aviso = await sincronizarPonte();
+                            if (aviso != null && context.mounted) {
+                              mostrarAviso(context, aviso);
+                            }
+                          },
+                          child: ReorderableListView.builder(
+                          physics: const AlwaysScrollableScrollPhysics(),
                           padding: EdgeInsets.fromLTRB(
                             16,
                             compacto ? 6 : 12,
@@ -1840,6 +1696,7 @@ class _ProjetosScreenState extends State<ProjetosScreen> {
                               ),
                             );
                           },
+                          ),
                         );
                       },
                     ),
@@ -1920,6 +1777,18 @@ Future<void> _exportarBackup(BuildContext context) async {
     );
   } catch (e) {
     if (context.mounted) mostrarAviso(context, 'Não foi possível exportar: $e');
+  }
+}
+
+/// Conversas antigas da Muse num arquivo de texto (menu de compartilhar).
+Future<void> _salvarConversasMuse(BuildContext context, String texto) async {
+  try {
+    final dir = await getTemporaryDirectory();
+    final f = File('${dir.path}/conversas-da-muse.txt');
+    await f.writeAsString(texto);
+    await SharePlus.instance.share(ShareParams(files: [XFile(f.path)]));
+  } catch (e) {
+    if (context.mounted) mostrarAviso(context, 'Não foi possível salvar: $e');
   }
 }
 
@@ -2328,65 +2197,6 @@ class _ConfigSheet extends StatelessWidget {
               ],
             ),
 
-            // ================= Voz da Muse =================
-            _sec(
-              icone: Icons.record_voice_over_outlined,
-              titulo: 'Voz da Muse',
-              subtitulo:
-                  '${vozController.rotuloVelocidade} · ${vozController.rotuloVoz}',
-              children: [
-                ListenableBuilder(
-                  listenable: vozController,
-                  builder: (context, _) {
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Row(
-                          children: [
-                            const Text('Ritmo'),
-                            Expanded(
-                              child: Slider(
-                                value: vozController.velocidade,
-                                min: VozController.velocidadeMin,
-                                max: VozController.velocidadeMax,
-                                divisions: 40,
-                                label: vozController.rotuloVelocidade,
-                                onChanged: (v) =>
-                                    vozController.definirVelocidade(v),
-                              ),
-                            ),
-                            Text(vozController.rotuloVelocidade),
-                          ],
-                        ),
-                        const SizedBox(height: 4),
-                        SegmentedButton<String>(
-                          segments: const [
-                            ButtonSegment(
-                              value: 'dii',
-                              label: Text('Feminina'),
-                            ),
-                            ButtonSegment(
-                              value: 'faber',
-                              label: Text('Masculina'),
-                            ),
-                          ],
-                          selected: {vozController.vozId},
-                          showSelectedIcon: false,
-                          onSelectionChanged: (s) =>
-                              vozController.definirVoz(s.first),
-                        ),
-                      ],
-                    );
-                  },
-                ),
-                _dica(
-                  'Maior = fala mais devagar (vale no aparelho e no servidor). '
-                  'Feminina sai no aparelho, offline; masculina vem do servidor.',
-                  dim,
-                ),
-              ],
-            ),
-
             // ================= Foco e Próximos =================
             _sec(
               icone: Icons.flag_outlined,
@@ -2607,6 +2417,27 @@ class _ConfigSheet extends StatelessWidget {
                   label: const Text('Diagnóstico de dados'),
                   onPressed: () => _mostrarDiagnostico(context),
                 ),
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.bug_report_outlined, size: 18),
+                  label: const Text('Relatório de falhas'),
+                  onPressed: () => SharePlus.instance.share(
+                    ShareParams(text: Diagnostico.texto()),
+                  ),
+                ),
+                // Só aparece para quem tem conversa antiga da Muse no aparelho.
+                FutureBuilder<String?>(
+                  future: conversasDaMuseEmTexto(),
+                  builder: (context, conversas) => conversas.data == null
+                      ? const SizedBox.shrink()
+                      : OutlinedButton.icon(
+                          icon: const Icon(Icons.forum_outlined, size: 18),
+                          label: const Text('Salvar conversas da Muse'),
+                          onPressed: () => _salvarConversasMuse(
+                            context,
+                            conversas.data!,
+                          ),
+                        ),
+                ),
                 const SizedBox(height: 4),
                 const Divider(height: 1),
                 ListenableBuilder(
@@ -2723,55 +2554,12 @@ class _ConfigSheet extends StatelessWidget {
               ],
             ),
 
-            // ================= Previsão do tempo =================
-            ListenableBuilder(
-              listenable: LembretesService.instance,
-              builder: (context, _) {
-                final lem = LembretesService.instance;
-                return _sec(
-                  icone: Icons.cloud_outlined,
-                  titulo: 'Previsão do tempo',
-                  subtitulo: lem.previsaoTempoAtiva
-                      ? 'Todo dia 06:15 (exceto domingo)'
-                      : 'Desligado',
-                  children: [
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      dense: true,
-                      title: const Text(
-                        'Avisar a previsão às 6:15',
-                        style: TextStyle(fontSize: 14),
-                      ),
-                      subtitle: const Text(
-                        'Lajeado · exceto domingo',
-                        style: TextStyle(fontSize: 12),
-                      ),
-                      value: lem.previsaoTempoAtiva,
-                      onChanged: (v) async {
-                        final ok = await LembretesService.instance
-                            .configurarPrevisaoTempo(v);
-                        if (!ok) {
-                          if (context.mounted) {
-                            mostrarAviso(
-                              context,
-                              'Permissão de notificação negada.',
-                            );
-                          }
-                          return;
-                        }
-                        if (v) await sincronizarPrevisaoTempo();
-                      },
-                    ),
-                    _dica(
-                      'A Muse te manda a previsão de Lajeado toda manhã às 6:15 '
-                      '(menos domingo): mínima/máxima, chuva do dia com horários '
-                      'e os próximos 3 dias em mm. Atualiza quando você abre o '
-                      'Taskix.',
-                      dim,
-                    ),
-                  ],
-                );
-              },
+            // ================= Chat do Claude =================
+            _sec(
+              icone: Icons.forum_outlined,
+              titulo: 'Chat do Claude',
+              subtitulo: 'Anotações e lembretes pedidos no chat',
+              children: const [PonteSecao()],
             ),
 
             // ================= Nuvem =================

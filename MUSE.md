@@ -1,7 +1,8 @@
 # MUSE — Guia completo para IAs/agentes (voz, pronúncia, memória, modos)
 
 > ⚠️ **Muse aposentada em 2026-12-26** (decisão do dono). O serviço `taskix-chat` foi desligado na VPS; código, dados e
-> configuração ficaram. Com ele desligado, a aba Muse não responde. Religar, só a pedido dele:
+> configuração ficaram. Na V0.1.239 (2027-01-01) a aba, a voz e a previsão do tempo saíram também do app: o código do app
+> descrito abaixo está no commit `d567800` (V0.1.238). Religar o servidor, só a pedido dele:
 > `systemctl enable --now taskix-chat` e devolver a linha dele em `/root/bin/agenda.py` (precisa também de uma chave de IA que funcione).
 
 > **Muse Spark** é a assistente de chat de IA do app **Taskix** (este repo, `adm-projetos`).

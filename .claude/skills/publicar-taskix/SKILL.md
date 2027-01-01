@@ -36,7 +36,7 @@ git status -sb   # sincronizado; nada de flutter/dart rodando
 
 ## Entrega
 Mensagem ao usuário: **"Versão publicada: V0.1.N"**, o link **versionado** `https://github.com/viniciostristao1/adm-projetos/releases/download/v0.1.0/taskix-v0.1.N.apk` (nunca o `app-release.apk` de nome fixo), "instale por cima, não desinstale" (desinstalar aciona o backup do Android que restaura estado antigo), o commit e 1–3 itens do que re-testar. Só enviar depois do CI `success` e do asset existir.
-Se a mudança é visível ao usuário e o `projetos.md` da Muse precisa saber, usar a skill `muse-servidor` (com o "pode executar" do usuário).
+Se a mudança mexe na ponte com o chat, seguir também o `ponte/LEIA-ME.md` (o servidor vai antes do app).
 
 ## Nunca
 - Subir pubspec sem a entrada do changelog (ou o contrário) ou editar `lib/versao.dart` à mão; mandar link sem conferir o asset.

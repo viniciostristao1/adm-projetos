@@ -1,0 +1,23 @@
+[Unit]
+Description=Caixa de comandos do Taskix (ponte chat -> app)
+After=network-online.target
+
+[Service]
+Type=simple
+User=taskixponte
+Group=taskixponte
+EnvironmentFile=/opt/taskix-ponte/.env
+ExecStart=/usr/bin/python3 -B /opt/taskix-ponte/servidor.py
+Restart=on-failure
+RestartSec=5
+MemoryHigh=40M
+MemoryMax=64M
+OOMScoreAdjust=500
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/taskix-ponte
+
+[Install]
+WantedBy=multi-user.target

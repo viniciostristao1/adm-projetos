@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Barra inferior do HomeShell (V0.1.227): sem overflow, altura reduzida e
-/// alvos de toque >= 48dp (com e sem a aba Muse).
+/// alvos de toque >= 48dp (só Projetos e Estudos desde a V0.1.239).
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -32,7 +32,7 @@ void main() {
       ),
       home: const HomeShell(),
     ));
-    // Frames fixos (a Muse "respira" em loop e o pumpAndSettle nunca acaba).
+    // Frames fixos: o indicador de carregamento não deixa o pumpAndSettle acabar.
     for (var i = 0; i < 5; i++) {
       await tester.pump(const Duration(milliseconds: 200));
     }
@@ -64,16 +64,8 @@ void main() {
       final s = tester.getSize(find.byWidget(el.widget));
       expect(s.height, greaterThanOrEqualTo(48), reason: 'alvo: $s');
     }
-    // Muse: área do GestureDetector >= 48x48.
-    final gestos = find.descendant(
-      of: barraBox,
-      matching: find.byType(GestureDetector),
-    );
-    expect(gestos, findsWidgets);
-    for (final el in gestos.evaluate()) {
-      final s = tester.getSize(find.byWidget(el.widget));
-      expect(s.width, greaterThanOrEqualTo(48), reason: 'muse: $s');
-      expect(s.height, greaterThanOrEqualTo(48), reason: 'muse: $s');
-    }
+    expect(inkwells, findsNWidgets(2));
+    expect(find.byTooltip('Projetos'), findsOneWidget);
+    expect(find.byTooltip('Estudos'), findsOneWidget);
   });
 }
